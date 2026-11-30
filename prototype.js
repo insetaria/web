@@ -130,10 +130,28 @@ async function loadDataSheet() {
 // invalid value, or one of another type, falls back to the default (with a console warning).
 const CONFIG_DEFAULTS = {
     carrousel_arrows: false,
-    // Layout of the #topics section in prod (pestañas, lateral, tarjetas, acordeón); empty → hidden
-    topics_variant: "",
-    // Hero layout (clasico, banner, banner divisor, banner centrado); empty → clasico
-    hero_variant: "",
+    // Visual style of the top menu (clasico, cristal, isla cristal, encoge); empty → clasico
+    menu_variant: "",
+    // Visual style of the #footer (clasico, acento, rotulo, acento rotulo, doble acento, puntos, copyright abajo, acento inferior); empty → clasico
+    footer_variant: "",
+    // Visual style of the #contact block (clasico, cristal, flotante, flotante cristal, correo, correo sello, correo matasellos, correo solapa); empty → clasico
+    contact_variant: "",
+    // Visual style of the #projects cards (clasico, cristal, hitos, panel, cita, prensa); empty → clasico
+    projects_variant: "",
+    // Visual style of the #idi project cards (clasico, flotante, lateral, cuaderno, laboratorio, anillo); empty → clasico
+    idi_variant: "",
+    // Visual style of the #portfolio cards (clasico, redondeado, etiqueta, flotante, revista, visor, lupa); empty → clasico
+    portfolio_variant: "",
+    // Visual style of the #services cards (clasico, cristal, ahumado, vivo, icono flotante, flotante ahumado, flotante menta, flotante vivo, flotante vivo fondo); empty → clasico
+    services_variant: "",
+    // Visual style of the #about methodology steps (clasico, suave, hoja, linea, progreso, agua, burbuja); empty → clasico
+    about_variant: "",
+    // Visual style of the crops carousel (clasico, limpio, degradado, reflejo, degradado reflejo, luminoso); empty → clasico
+    crops_variant: "",
+    // Arrow look of the crops carousel (cuadrada, redonda, contorno, solida, chevron); empty → cuadrada
+    crops_flechas_variant: "",
+    // Pest list look of the crops (clasico, checks, puntos, flecha, guion, numerada, chips); empty → clasico
+    crops_lista_variant: "",
     // Layout of the roadmap page (alterna, lateral, horizontal, pasos, diapositivas); empty → alterna
     roadmap_variant: "",
     // Layout of the roadmap card on the home page (boton, avance, dividido); empty → boton
@@ -857,7 +875,6 @@ document.addEventListener("click", (e) => {
 //  Sección de temas (#topics) — solo prototipo
 //  - TOPICS_DEMO: contenido de ejemplo mientras el Sheet no tenga la pestaña "topics" o la fila
 //    "#topics" en sections. No entra en appData, así que el 💾 nunca lo exporta.
-//  - Su selector de diseño es el genérico de más abajo (mountVariantSwitcher).
 // ============================================================
 
 window.TOPICS_DEMO = {
@@ -916,10 +933,32 @@ window.TEAM_DEMO = {
 };
 
 // ============================================================
-//  Selector de diseño por sección (solo prototipo). Las secciones con variantes (hero, topics…)
+//  Selector de diseño por sección (solo prototipo). Las secciones con variantes (roadmap, equipo…)
 //  llaman a mountVariantSwitcher tras pintarse; la elección se recuerda en este navegador y
 //  manda sobre la variable de config "<sección>_variant".
 // ============================================================
+
+// Which switchers are available, one entry per selector. false = still being finished locally:
+// no bar, and a pick saved earlier in this browser is ignored (the section shows its config /
+// default layout). Selectors not listed here are available.
+const VARIANT_SWITCHERS_ENABLED = {
+    crops: true,            // Cultivos: estilo del carrusel
+    crops_flechas: true,    // Cultivos: flechas
+    crops_lista: true,      // Cultivos: lista de plagas
+    about: true,            // ¿Cómo lo hacemos?
+    services: false,        // Servicios
+    portfolio: false,       // Depredadores
+    idi: false,             // I+D+I
+    projects: false,        // Proyectos (premios, convenios, prensa)
+    contact: false,         // Contacto
+    footer: false,          // Pie de página
+    menu: true,             // Menú superior
+    roadmap: true,          // Página de hoja de ruta
+    roadmap_portada: true,  // Tarjeta de hoja de ruta en portada
+    team: true,             // Página de equipo
+    team_portada: true,     // Tarjeta de equipo en portada
+};
+const isSwitcherEnabled = key => VARIANT_SWITCHERS_ENABLED[key] !== false;
 
 function variantStorageKey(sectionKey) {
     return `insectaria_variant_${sectionKey}`;
@@ -929,6 +968,7 @@ function variantStorageKey(sectionKey) {
 document.documentElement.classList.toggle("hide-variant-switchers", areSwitchersHidden());
 
 window.getPreviewVariant = function (sectionKey) {
+    if (!isSwitcherEnabled(sectionKey)) return "";
     try {
         return localStorage.getItem(variantStorageKey(sectionKey)) || "";
     } catch (_e) {
@@ -939,6 +979,7 @@ window.getPreviewVariant = function (sectionKey) {
 /** Bar right before `sectionEl` with one button per layout; picking one re-renders the section. */
 window.mountVariantSwitcher = function (sectionEl, { key, variants, current, note = "", rerender }) {
     document.querySelector(`.variant-switcher[data-for="${key}"]`)?.remove();
+    if (!isSwitcherEnabled(key)) return;
     const bar = document.createElement("div");
     bar.className = "variant-switcher";
     bar.dataset.for = key;

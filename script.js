@@ -117,10 +117,25 @@ function updateActiveMenu() {
 }
 
 
-function renderMenu() {
-    const container = document.getElementById('menu-container') || document.createElement('nav');
+// Menu (#menu) visual styles: same bar (logo, links, hamburger under 1200px), different look.
+// Each style is a mix of features (CSS classes menu-f-<name>): cristal (frosted glass bar), borde
+// (an even mint bottom border), isla (links in a grey capsule, the active one on a white pill),
+// encoge (taller bar that shrinks once you scroll), ventana (white bar with a see-through hole
+// where the link capsule is: the page shows through it, blurred). Prod uses "menu_variant".
+const MENU_VARIANTS = {
+    clasico: { label: "Clásico", features: [] },
+    cristal: { label: "Cristal", features: ["cristal"] },
+    "isla-cristal": { label: "Isla cristal", features: ["isla", "encoge", "ventana"] },
+    encoge: { label: "Encoge al bajar", features: ["cristal", "borde", "encoge"] },
+};
+
+function renderMenu(variantOverride) {
+    const variantKey = variantOverride || resolveSectionVariant("menu", MENU_VARIANTS, "clasico");
+    const existingMenu = document.getElementById('menu');
+    const container = existingMenu || document.getElementById('menu-container') || document.createElement('nav');
     container.id = 'menu';
     container.role = 'navigation';
+    container.className = [`menu--${variantKey}`, ...MENU_VARIANTS[variantKey].features.map(f => `menu-f-${f}`)].join(" ");
     container.innerHTML = `
         <div class="logo">
             <a href="${getBasePath()}${getGidSuffix()}" class="nolink">
@@ -150,14 +165,16 @@ function renderMenu() {
                             ? `<i class="${item.text}"></i>` 
                             : item.text;
 
-                        return `<li><a ${attributes} class="menu-item nolink">${content}</a></li>`;
+                        // "-" is a separator row in the Sheet: styles can draw it as a divider
+                        const sep = item.text.trim() === "-" ? ' class="menu-sep"' : "";
+                        return `<li${sep}><a ${attributes} class="menu-item nolink">${content}</a></li>`;
                     })
                     .join('')}
             </ul>
         </div>
     `;
     
-    if (!document.getElementById('menu-container')) {
+    if (!container.isConnected) {
         document.body.appendChild(container);
     }
 
@@ -172,6 +189,12 @@ function renderMenu() {
     menuItems.forEach(item => {
         item.addEventListener('click', function(e) {
             const href = this.getAttribute('href');
+            // The pointer stays over the clicked link while the page scrolls away (and touch screens
+            // keep :hover after a tap): drop its hover look until the pointer leaves it, so only the
+            // section in view stays marked.
+            this.classList.add('just-clicked');
+            this.addEventListener('pointerleave', () => this.classList.remove('just-clicked'), { once: true });
+            this.blur();
 
             if (href && href.startsWith('#')) {
                 e.preventDefault();
@@ -185,27 +208,71 @@ function renderMenu() {
         });
     });
     window.addEventListener('scroll', updateActiveMenu);
+    window.addEventListener('scroll', markMenuScrolled, { passive: true });
+    markMenuScrolled();
+    updateActiveMenu();
+    mountMenuWindow(container, MENU_VARIANTS[variantKey].features.includes("ventana"));
+    // the switcher bar goes right above the (sticky) menu, at the very top of the page
+    window.mountVariantSwitcher?.(container, {
+        key: "menu", variants: MENU_VARIANTS, current: variantKey, rerender: v => renderMenu(v),
+    });
 }
 
-// Hero layouts: the full-screen original plus low full-width banners (no visible h1: subtitle as
-// the lead, text lines beside/under it). Every layout cross-fades the Fondo images (one per line).
-const HERO_VARIANTS = {
-    clasico: { label: "Pantalla completa", banner: false },
-    banner: { label: "Banner", banner: true },
-    "banner-divisor": { label: "Banner con divisor", banner: true },
-    "banner-centrado": { label: "Banner centrado", banner: true },
-};
+/** "Encoge al bajar": #menu gets .is-scrolled once the page leaves the very top. Shrinking the
+ *  (sticky, in-flow) bar moves the page by its height difference, which can push the scroll back
+ *  across a single threshold and make it flicker; so it shrinks past 80px and grows back only
+ *  near the very top (hysteresis wider than that difference). */
+const MENU_SHRINK_AT = 80;
+const MENU_GROW_AT = 4;
+function markMenuScrolled() {
+    const menu = document.getElementById("menu");
+    if (!menu) return;
+    const y = window.scrollY;
+    if (y > MENU_SHRINK_AT) menu.classList.add("is-scrolled");
+    else if (y < MENU_GROW_AT) menu.classList.remove("is-scrolled");
+}
+
+/** "Isla cristal": the white bar (#menu::before) is clipped with an even-odd path that leaves a
+ *  hole the shape of the link capsule, so the page shows through the capsule's frosted glass.
+ *  The path is kept in sync with the capsule (size / position change while the bar shrinks). */
+let menuWindowObserver = null;
+function mountMenuWindow(menu, enabled) {
+    menuWindowObserver?.disconnect();
+    menu.style.removeProperty("--menu-hole");
+    const list = menu.querySelector(".menu-list");
+    if (!enabled || !list) return;
+    const update = () => {
+        if (getComputedStyle(list).flexDirection === "column") {  // hamburger: plain bar
+            menu.style.removeProperty("--menu-hole");
+            return;
+        }
+        const m = menu.getBoundingClientRect(), l = list.getBoundingClientRect();
+        const x = l.left - m.left, y = l.top - m.top, w = l.width, h = l.height, r = h / 2;
+        const W = m.width, H = m.height;
+        menu.style.setProperty("--menu-hole", `path(evenodd, "M0 0H${W}V${H}H0Z M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`);
+        // the glass is drawn by #menu::after over the same box (blur on the list itself drifts)
+        menu.style.setProperty("--hole-x", `${x}px`);
+        menu.style.setProperty("--hole-y", `${y}px`);
+        menu.style.setProperty("--hole-w", `${w}px`);
+        menu.style.setProperty("--hole-h", `${h}px`);
+    };
+    menuWindowObserver = new ResizeObserver(update);
+    menuWindowObserver.observe(menu);
+    menuWindowObserver.observe(list);
+    update();
+}
+
+// Hero: low full-width banner. Title (h1) on the left; subtitle (h2) and text lines (h3) on the
+// right, after an accent divider. Cross-fades the Fondo images (one per line).
 const HERO_INTERVAL_DEFAULT = 5;
 const HERO_FIRST_DELAY = 1;  // seconds before the first change after load (then every interval)
 let heroSlideshowTimer = null;
+let heroSlideshowObserver = null;
 
-function renderHero(section, variantOverride) {
-    const variantKey = variantOverride || resolveSectionVariant("hero", HERO_VARIANTS, "clasico");
-    const variant = HERO_VARIANTS[variantKey];
+function renderHero(section) {
     const heroSection = document.getElementById('hero') || document.createElement('section');
     heroSection.id = 'hero';
     heroSection.role= 'main';
-    heroSection.className = `hero--${variantKey}${variant.banner ? " hero-banner" : ""}`;
 
     // Fondo: one image per line (cross-fade); a color line (#…, rgb…, hsl…) sets the base color;
     // "# <url>" (hash + space) comments a line out
@@ -216,19 +283,19 @@ function renderHero(section, variantOverride) {
     heroSection.style.backgroundColor = backgrounds.find(isColor) || "";
 
     const lines = splitLines(section.text);
-    const content = variant.banner
-        ? `<h1 class="visually-hidden">${section.title}</h1>
-            <div class="hero-banner-content">
-                ${section.subtitle && section.subtitle !== "--" ? `<h2 class="hero-lead">${section.subtitle}</h2>` : ""}
-                ${lines.length ? `<h3 class="hero-side">${lines.join("<br>")}</h3>` : ""}
-            </div>`
-        : `<h1>${section.title}</h1>
-            <h2>${section.subtitle}</h2>
-            ${lines.map(line => `<h3>${line}</h3>`).join('')}`;
+    const hasSubtitle = section.subtitle && section.subtitle !== "--";
     heroSection.innerHTML = `
         ${images.map((img, i) => `<div class="hero-bg${i === 0 ? " is-active" : ""}" style="background-image: url('${resolveAsset(img)}')"></div>`).join("")}
         <div class="container">
-            <a class="nolink" ${section.link ? `onclick="smoothScroll('${section.link}')"` : ''}>${content}</a>
+            <a class="nolink" ${section.link ? `onclick="smoothScroll('${section.link}')"` : ''}>
+                <div class="hero-content">
+                    <h1 class="hero-title">${section.title}</h1>
+                    <div class="hero-side">
+                        ${hasSubtitle ? `<h2 class="hero-sub">${section.subtitle}</h2>` : ""}
+                        ${lines.length ? `<h3 class="hero-text">${lines.join("<br>")}</h3>` : ""}
+                    </div>
+                </div>
+            </a>
         </div>
     `;
     if (section.font) {
@@ -238,23 +305,50 @@ function renderHero(section, variantOverride) {
         document.body.append(heroSection);
     }
     startHeroSlideshow(heroSection);
-    window.mountVariantSwitcher?.(heroSection, {
-        key: "hero", variants: HERO_VARIANTS, current: variantKey, rerender: v => renderHero(section, v),
+    fitHeroTitle(heroSection);
+}
+
+/** Keeps the hero h1 on one line, shrinking its font (CSS size as the max, down to
+ *  HERO_TITLE_MIN px) until it fits; below that it wraps. Re-fits when the hero is resized. */
+const HERO_TITLE_MIN = 16;
+let heroTitleObserver = null;
+function fitHeroTitle(root) {
+    heroTitleObserver?.disconnect();
+    const title = root.querySelector(".hero-title");
+    if (!title) return;
+    const fit = () => {
+        title.style.fontSize = "";
+        title.classList.add("is-fitting");
+        let size = parseFloat(getComputedStyle(title).fontSize);
+        while (title.scrollWidth > title.clientWidth && size > HERO_TITLE_MIN) {
+            size -= 1;
+            title.style.fontSize = `${size}px`;
+        }
+        if (title.scrollWidth > title.clientWidth) title.classList.remove("is-fitting");
+    };
+    let lastWidth = 0;
+    heroTitleObserver = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === lastWidth) return;  // only width changes matter
+        lastWidth = entry.contentRect.width;
+        fit();
     });
+    heroTitleObserver.observe(root);
+    document.fonts?.ready.then(fit);
 }
 
 /** Cycles the .hero-bg layers every config "hero_interval" seconds; each fade lasts the whole interval (CSS).
- *  The first change starts HERO_FIRST_DELAY seconds after load. */
+ *  The first change starts HERO_FIRST_DELAY seconds after load; it pauses while the hero is off screen. */
 function startHeroSlideshow(root) {
-    clearTimeout(heroSlideshowTimer);
-    clearInterval(heroSlideshowTimer);
+    const stop = () => { clearTimeout(heroSlideshowTimer); clearInterval(heroSlideshowTimer); };
+    stop();
+    heroSlideshowObserver?.disconnect();
     const layers = root.querySelectorAll(".hero-bg");
     if (layers.length < 2) return;
     const seconds = Number(database.config?.hero_interval) > 0 ? Number(database.config.hero_interval) : HERO_INTERVAL_DEFAULT;
     root.style.setProperty("--hero-fade", `${seconds}s`);
     let current = 0;
     const step = () => {
-        if (!root.isConnected) return clearInterval(heroSlideshowTimer);
+        if (!root.isConnected) { stop(); return heroSlideshowObserver?.disconnect(); }
         const prev = layers[current];
         current = (current + 1) % layers.length;
         const next = layers[current];
@@ -265,17 +359,78 @@ function startHeroSlideshow(root) {
         void next.offsetWidth;
         next.classList.add("is-active");
     };
-    heroSlideshowTimer = setTimeout(() => {
-        step();
-        heroSlideshowTimer = setInterval(step, seconds * 1000);
-    }, HERO_FIRST_DELAY * 1000);
+    const start = () => {
+        stop();
+        heroSlideshowTimer = setTimeout(() => {
+            step();
+            heroSlideshowTimer = setInterval(step, seconds * 1000);
+        }, HERO_FIRST_DELAY * 1000);
+    };
+    // Fires once right away with the current visibility, then on every enter/leave of the viewport
+    heroSlideshowObserver = new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()));
+    heroSlideshowObserver.observe(root);
 }
 
-function renderWhere(section) {
+// Crops carousel visual styles: same carousel (order, arrows, drag, autoplay), different look of
+// each crop. Arrows and pest list have their own looks (CROPS_ARROW_VARIANTS, CROPS_LIST_VARIANTS).
+const CROPS_VARIANTS = {
+    clasico: { label: "Clásico" },
+    limpio: { label: "Limpio" },
+    degradado: { label: "Degradado" },
+    reflejo: { label: "Reflejo" },
+    "degradado-reflejo": { label: "Degradado + reflejo" },
+    luminoso: { label: "Separador luminoso" },
+};
+
+// Arrow and pest-list looks, chosen apart from the carousel style (defaults: cuadrada, clasico).
+const CROPS_ARROW_VARIANTS = {
+    cuadrada: { label: "Cuadrada" },
+    redonda: { label: "Redonda" },
+    contorno: { label: "Contorno" },
+    solida: { label: "Sólida" },
+    chevron: { label: "Solo icono" },
+};
+const CROPS_LIST_VARIANTS = {
+    clasico: { label: "Clásico" },  // the text as paragraphs, as written in the Sheet
+    checks: { label: "Checks" },
+    puntos: { label: "Puntos" },
+    flecha: { label: "Flecha" },
+    guion: { label: "Guion" },
+    numerada: { label: "Numerada" },
+    chips: { label: "Etiquetas" },
+};
+
+/** Pest lines of a crop ("- Pulgones" per line) as a list, or null if the text is not a list. */
+function cropPestList(text) {
+    const lines = String(text ?? "").split("\n").map(l => l.trim()).filter(Boolean);
+    if (!lines.length || !lines.every(l => /^[-•·*]\s*/.test(l))) return null;
+    return lines.map(l => l.replace(/^[-•·*]\s*/, ""));
+}
+
+/** Crop text: as a pest list when the style asks for it and the text is a list, else as before. */
+function renderCropText(crop, asList) {
+    if (!crop.text) return "";
+    const pests = asList && cropPestList(crop.text);
+    return pests
+        ? `<ul class="crop-pests">${pests.map(p => `<li>${p}</li>`).join("")}</ul>`
+        : ` <p>${renderParagraphs(crop.text)}</p>`;
+}
+
+/** @param {{style?: string, arrows?: string, list?: string}} overrides prototype switcher picks */
+function renderWhere(section, overrides = {}) {
+    const variantKey = overrides.style || resolveSectionVariant("crops", CROPS_VARIANTS, "clasico");
+    const arrowsLook = overrides.arrows || resolveSectionVariant("crops_flechas", CROPS_ARROW_VARIANTS, "cuadrada");
+    const listKey = overrides.list || resolveSectionVariant("crops_lista", CROPS_LIST_VARIANTS, "clasico");
+    const listLook = listKey === "clasico" ? null : listKey;
     const whereSection = document.getElementById('where') || document.createElement('section');
 
     whereSection.id = 'where';
     whereSection.role = 'contentinfo';
+    // Side gutters for the arrows everywhere but the original look (square arrows over Clásico)
+    const gutter = !(variantKey === "clasico" && arrowsLook === "cuadrada");
+    whereSection.className = [
+        `crops--${variantKey}`, `arrows--${arrowsLook}`, listLook ? `lista--${listLook}` : "", gutter ? "arrows-gutter" : "",
+    ].filter(Boolean).join(" ");
 
     if (section.background) {
         whereSection.style.backgroundColor = section.background;
@@ -297,21 +452,21 @@ function renderWhere(section) {
             </div>
             <div class="where-content">
                 ${database.crops && database.crops.length > 0 ?
-                    `<div class="crops-carousel">
+                    `<div class="crops-carousel${showArrows ? " has-arrows" : ""}">
                      ${showArrows ? `<button type="button" class="crops-arrow crops-arrow-prev" aria-label="Anterior"><i class="icofont-rounded-left"></i></button>` : ''}
                      <div class="crops-content">
                         <div class="crops-track">
                             ${database.crops.map((crop, i) => `
                                 <div class="crop-entry" data-crop-index="${i}">
                                     ${crop.image ? `
-                                        <img
+                                        <div class="crop-media"><img
                                             src="${resolveAsset(crop.image)}"
                                             alt="${crop.title}"
                                             class="crop-image"
-                                        >` : ''
+                                        ></div>` : ''
                                     }
                                     <h4>${crop.title}</h4>
-                                    ${crop.text ? ` <p>${renderParagraphs(crop.text)}</p>` : ''}
+                                    ${renderCropText(crop, Boolean(listLook))}
                                 </div>
                             `).join('')}
                         </div>
@@ -349,6 +504,21 @@ function renderWhere(section) {
     });
 
     initCropsCarousel(whereSection);
+    whereSection.querySelectorAll(".text-shadow").forEach(applyTextShadow);
+    const picks = { style: variantKey, arrows: arrowsLook, list: listKey };
+    window.mountVariantSwitcher?.(whereSection, {
+        key: "crops", variants: CROPS_VARIANTS, current: variantKey,
+        rerender: v => renderWhere(section, { ...picks, style: v }),
+    });
+    window.mountVariantSwitcher?.(whereSection, {
+        key: "crops_flechas", variants: CROPS_ARROW_VARIANTS, current: arrowsLook,
+        note: showArrows ? "" : "activa carrousel_arrows en config para verlas",
+        rerender: v => renderWhere(section, { ...picks, arrows: v }),
+    });
+    window.mountVariantSwitcher?.(whereSection, {
+        key: "crops_lista", variants: CROPS_LIST_VARIANTS, current: listKey,
+        rerender: v => renderWhere(section, { ...picks, list: v }),
+    });
 }
 
 /**
@@ -745,51 +915,34 @@ function splitLines(text) {
 
 // ============================================================
 //  Temas (#topics): a set of topics, each with its own paragraphs; clicking a topic shows its
-//  content inside the section. Several layouts (TOPICS_VARIANTS) share one selection controller.
-//  Prod renders only the layout named in config "topics_variant" (none → section hidden); the
-//  prototype adds a layout switcher (prototype.js) and falls back to the first layout.
+//  content inside the section. Shown whenever there is data (Sheet row + items, or the
+//  prototype's sample); cards on wide screens, accordion when they no longer fit in one row.
 // ============================================================
 
 /**
- * Layouts for the topics section. Each builds the markup from the topic list: triggers carry
- * data-topic="<i>", panels data-topic-panel="<i>". `collapsible` lets a click close the open topic.
+ * Topics section: cards while they all fit in one row, accordion below that width (card min
+ * width and gap must match .topics-cards in styles.css). Triggers carry data-topic="<i>", panels
+ * data-topic-panel="<i>"; a click on the open topic closes it.
  */
-const TOPICS_VARIANTS = {
-    pestanas: {
-        label: "Pestañas",
-        collapsible: false,
-        build: items => `
-            <div class="topics-tabs" role="tablist">${items.map((t, i) => topicTrigger(t, i, "topics-tab", "tab")).join("")}</div>
-            <div class="topics-panels">${items.map((t, i) => topicPanel(t, i)).join("")}</div>`,
-    },
-    lateral: {
-        label: "Lista lateral",
-        collapsible: false,
-        build: items => `
-            <div class="topics-side">
-                <div class="topics-side-list" role="tablist">${items.map((t, i) => topicTrigger(t, i, "topics-side-item", "tab")).join("")}</div>
-                <div class="topics-panels">${items.map((t, i) => topicPanel(t, i)).join("")}</div>
-            </div>`,
-    },
-    tarjetas: {
-        label: "Tarjetas",
-        collapsible: true,
-        build: items => `
-            <div class="topics-cards">${items.map((t, i) => topicTrigger(t, i, "topics-card", "button")).join("")}</div>
-            <div class="topics-panels">${items.map((t, i) => topicPanel(t, i)).join("")}</div>`,
-    },
-    acordeon: {
-        label: "Acordeón",
-        collapsible: true,
-        build: items => `
-            <div class="topics-accordion">${items.map((t, i) => `
-                <div class="topics-accordion-item">
-                    ${topicTrigger(t, i, "topics-accordion-head", "button")}
-                    ${topicPanel(t, i)}
-                </div>`).join("")}
-            </div>`,
-    },
+const TOPICS_LAYOUTS = {
+    tarjetas: items => `
+        <div class="topics-cards">${items.map((t, i) => topicTrigger(t, i, "topics-card", "button")).join("")}</div>
+        <div class="topics-panels">${items.map((t, i) => topicPanel(t, i)).join("")}</div>`,
+    acordeon: items => `
+        <div class="topics-accordion">${items.map((t, i) => `
+            <div class="topics-accordion-item">
+                ${topicTrigger(t, i, "topics-accordion-head", "button")}
+                ${topicPanel(t, i)}
+            </div>`).join("")}
+        </div>`,
 };
+const TOPICS_CARD_MIN = 200;
+const TOPICS_CARD_GAP = 16;
+let topicsResizeObserver = null;
+
+function topicsCardsFit(count, width) {
+    return count * TOPICS_CARD_MIN + (count - 1) * TOPICS_CARD_GAP <= width;
+}
 
 function topicTrigger(topic, index, cls, role) {
     const icon = topic.icon && topic.icon !== "--" ? `<i class="${topic.icon} topics-icon"></i>` : "";
@@ -843,21 +996,18 @@ function selectTopic(root, index) {
     });
 }
 
-function renderTopics(variantOverride) {
+function renderTopics() {
+    topicsResizeObserver?.disconnect();
     const data = getTopicsData();
-    const variantKey = variantOverride || resolveSectionVariant("topics", TOPICS_VARIANTS);
     const existing = document.getElementById("topics");
-    if (!data || !variantKey) {
+    if (!data) {
         existing?.remove();
-        document.querySelector('.variant-switcher[data-for="topics"]')?.remove();
         return;
     }
     const { section, items } = data;
-    const variant = TOPICS_VARIANTS[variantKey];
     const sec = existing || document.createElement("section");
     sec.id = "topics";
     sec.role = "contentinfo";
-    sec.className = `topics topics--${variantKey}`;
     const bg = section.background && section.background !== "--" ? section.background : "";
     sec.style.backgroundColor = bg && !/\.(jpe?g|png|webp|gif|svg)$/i.test(bg) ? bg : "";
     sec.style.backgroundImage = bg && /\.(jpe?g|png|webp|gif|svg)$/i.test(bg) ? `url(${resolveAsset(bg)})` : "";
@@ -870,38 +1020,69 @@ function renderTopics(variantOverride) {
                 ${has(section.subtitle) ? `<h3>${section.subtitle}</h3>` : ""}
                 ${has(section.text) ? `<div class="topics-intro">${renderParagraphs(section.text)}</div>` : ""}
             </div>
-            <div class="topics-body">${variant.build(items)}</div>
+            <div class="topics-body"></div>
         </div>`;
     if (!existing) {
         // Always right before the crops section, whatever was rendered first
         const where = document.getElementById("where");
         where ? where.before(sec) : document.body.append(sec);
     }
-    let current = variant.collapsible ? -1 : 0;
-    selectTopic(sec, current);
-    sec.querySelectorAll("[data-topic]").forEach(btn => {
-        btn.addEventListener("click", () => {
-            const index = Number(btn.dataset.topic);
-            current = variant.collapsible && index === current ? -1 : index;
-            selectTopic(sec, current);
-            // On small screens the panel can open below the fold (e.g. under the cards grid)
-            const panel = sec.querySelector(`[data-topic-panel="${current}"]`);
-            if (panel && panel.getBoundingClientRect().top > window.innerHeight - 120) {
-                panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            }
+    const body = sec.querySelector(".topics-body");
+    let current = -1;
+    let layoutKey = null;
+
+    /** (Re)builds the body with layout `key`, keeping the open topic. */
+    const mountLayout = key => {
+        layoutKey = key;
+        sec.className = `topics topics--${key}`;
+        body.innerHTML = TOPICS_LAYOUTS[key](items);
+        selectTopic(sec, current);
+        sec.querySelectorAll("[data-topic]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const index = Number(btn.dataset.topic);
+                current = index === current ? -1 : index;
+                selectTopic(sec, current);
+                // On small screens the panel can open below the fold (e.g. under the cards)
+                const panel = sec.querySelector(`[data-topic-panel="${current}"]`);
+                if (panel && panel.getBoundingClientRect().top > window.innerHeight - 120) {
+                    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }
+            });
         });
+    };
+    const fittingKey = () => (topicsCardsFit(items.length, body.clientWidth) ? "tarjetas" : "acordeon");
+
+    body.style.setProperty("--topics-count", items.length);
+    mountLayout(fittingKey());
+    topicsResizeObserver = new ResizeObserver(() => {
+        if (!body.isConnected) return topicsResizeObserver.disconnect();
+        const key = fittingKey();
+        if (key !== layoutKey) mountLayout(key);
     });
+    topicsResizeObserver.observe(body);
     sec.querySelectorAll(".text-shadow").forEach(applyTextShadow);
-    window.mountVariantSwitcher?.(sec, {
-        key: "topics", variants: TOPICS_VARIANTS, current: variantKey,
-        note: data.demo ? "contenido de ejemplo" : "", rerender: v => renderTopics(v),
-    });
 }
 
-function renderAbout(section) {
+// About (#about) visual styles: same intro + methodology steps (icon circle, text, connectors),
+// different look. Prod uses config "about_variant" (empty → clasico).
+const ABOUT_VARIANTS = {
+    clasico: { label: "Clásico" },
+    suave: { label: "Suave" },
+    hoja: { label: "Hoja" },
+    linea: { label: "Línea de tiempo" },
+    progreso: { label: "Progreso" },
+    agua: { label: "Agua" },
+    burbuja: { label: "Burbuja" },
+};
+
+let aboutObserver = null;
+
+function renderAbout(section, variantOverride) {
+    const variantKey = variantOverride || resolveSectionVariant("about", ABOUT_VARIANTS, "clasico");
     const aboutSection = document.getElementById('about') || document.createElement('section');
     aboutSection.id = 'about';
     aboutSection.role= 'contentinfo';
+    aboutSection.className = `about--${variantKey}`;
     if (section.background) aboutSection.style.backgroundColor = section.background;
     if (section.font) aboutSection.style.color = section.font;
     aboutSection.innerHTML = `
@@ -915,8 +1096,11 @@ function renderAbout(section) {
             ${ database.methodology && database.methodology.length > 0 ?
             `<div class="methodology-content">
                 ${database.methodology.map((methodology, index) => `
-                <div class="methodology-entry">
-                    <i class="${methodology.icon} methodology-icon"></i>
+                <div class="methodology-entry" style="--step: ${index + 1}; --steps: ${database.methodology.length}">
+                    <span class="methodology-icon-wrap">
+                        <i class="${methodology.icon} methodology-icon"></i>
+                        <span class="methodology-step" aria-hidden="true">${index + 1}</span>
+                    </span>
                     <h3>${methodology.text}</h3>
                 </div>
                 `).join('')}
@@ -927,12 +1111,44 @@ function renderAbout(section) {
     if (!document.getElementById('about')) {
         document.body.append(aboutSection);
     }
+    aboutSection.querySelectorAll(".text-shadow").forEach(applyTextShadow);
+    // "Progreso" rings load the first time the steps scroll into view
+    aboutObserver?.disconnect();
+    const steps = aboutSection.querySelector(".methodology-content");
+    if (variantKey === "progreso" && steps) {
+        aboutObserver = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            aboutSection.classList.add("is-inview");
+            aboutObserver.disconnect();
+        }, { threshold: 0.4 });
+        // next frame: the empty rings are painted first, so the switcher also shows the animation
+        requestAnimationFrame(() => aboutObserver?.observe(steps));
+    }
+    window.mountVariantSwitcher?.(aboutSection, {
+        key: "about", variants: ABOUT_VARIANTS, current: variantKey, rerender: v => renderAbout(section, v),
+    });
 }
 
-function renderServices(section) {
+// Services (#services) visual styles: same cards (icon, title, text, photo on hover) over the
+// section photo, different look. Prod uses config "services_variant" (empty → clasico).
+const SERVICES_VARIANTS = {
+    clasico: { label: "Clásico" },
+    cristal: { label: "Cristal" },
+    ahumado: { label: "Cristal ahumado" },
+    vivo: { label: "Cristal vivo" },
+    "icono-flotante": { label: "Icono flotante", floating: true },
+    "flotante-ahumado": { label: "Flotante ahumado", floating: true },
+    "flotante-menta": { label: "Flotante menta", floating: true },
+    "flotante-vivo": { label: "Flotante vivo", floating: true },
+    "flotante-vivo-fondo": { label: "Flotante vivo con fondo", floating: true },
+};
+
+function renderServices(section, variantOverride) {
+    const variantKey = variantOverride || resolveSectionVariant("services", SERVICES_VARIANTS, "clasico");
     const servicesSection = document.getElementById('services') || document.createElement('section');
     servicesSection.id = 'services';
     servicesSection.role = 'contentinfo';
+    servicesSection.className = `services--${variantKey}${SERVICES_VARIANTS[variantKey].floating ? " services-floating" : ""}`;
 
     if (section.background){
         servicesSection.style.backgroundImage = `url(${resolveAsset(section.background)})`;
@@ -1024,6 +1240,9 @@ function renderServices(section) {
 
     if (section.font) servicesSection.style.color = section.font;
     if (!document.getElementById('services')) document.body.append(servicesSection);
+    window.mountVariantSwitcher?.(servicesSection, {
+        key: "services", variants: SERVICES_VARIANTS, current: variantKey, rerender: v => renderServices(section, v),
+    });
 }
 
 function renderModalImageBlock(defaultImage, modalImages, alt) {
@@ -1086,10 +1305,26 @@ function renderModalImageBlock(defaultImage, modalImages, alt) {
     return imageBlock;
 }
 
-function renderPredators(section) {
-    const predatorsSection = document.getElementById('predators') || document.createElement('section');
+// Portfolio (#portfolio, predators) visual styles: same cards (photo, name, stage, description),
+// different look. Prod uses config "portfolio_variant" (empty → clasico).
+const PORTFOLIO_VARIANTS = {
+    clasico: { label: "Clásico" },
+    redondeado: { label: "Redondeado" },
+    etiqueta: { label: "Etiqueta sobre foto" },
+    flotante: { label: "Panel flotante" },
+    revista: { label: "Revista" },
+    visor: { label: "Visor" },
+    lupa: { label: "Lupa" },
+};
+
+const PORTFOLIO_ZOOM = 1.6;
+
+function renderPredators(section, variantOverride) {
+    const variantKey = variantOverride || resolveSectionVariant("portfolio", PORTFOLIO_VARIANTS, "clasico");
+    const predatorsSection = document.getElementById('portfolio') || document.createElement('section');
     predatorsSection.id = 'portfolio';
     predatorsSection.role = 'contentinfo';
+    predatorsSection.className = `portfolio--${variantKey}`;
     predatorsSection.innerHTML = `
         <div class="container">
             <div>
@@ -1119,7 +1354,7 @@ function renderPredators(section) {
     `;
 
     if (section.font) predatorsSection.style.color = section.font;
-    if (!document.getElementById('predators')) document.body.append(predatorsSection);
+    if (!document.getElementById('portfolio')) document.body.append(predatorsSection);
 
     const cards = predatorsSection.querySelectorAll('.card.clickable-card');
     cards.forEach(card => {
@@ -1167,13 +1402,62 @@ function renderPredators(section) {
             }
         });
     });
+    // "Lupa": a round lens follows the pointer over each photo showing it PORTFOLIO_ZOOM times bigger.
+    // The lens holds a copy of the photo sized zoom × the box, so object-fit crops it the same way.
+    if (variantKey === "lupa") {
+        predatorsSection.querySelectorAll(".predator-image").forEach(box => {
+            const photo = box.querySelector("img");
+            if (!photo) return;
+            const lens = document.createElement("div");
+            lens.className = "predator-lens";
+            const big = photo.cloneNode();
+            big.alt = "";
+            lens.append(big);
+            box.append(lens);
+            box.addEventListener("pointermove", e => {
+                const r = box.getBoundingClientRect();
+                const x = e.clientX - r.left, y = e.clientY - r.top, half = lens.offsetWidth / 2;
+                big.style.width = `${r.width * PORTFOLIO_ZOOM}px`;
+                big.style.height = `${r.height * PORTFOLIO_ZOOM}px`;
+                lens.style.left = `${x}px`;
+                lens.style.top = `${y}px`;
+                big.style.transform = `translate(${half - x * PORTFOLIO_ZOOM}px, ${half - y * PORTFOLIO_ZOOM}px)`;
+            });
+        });
+    }
+    predatorsSection.querySelectorAll(".text-shadow").forEach(applyTextShadow);
+    window.mountVariantSwitcher?.(predatorsSection, {
+        key: "portfolio", variants: PORTFOLIO_VARIANTS, current: variantKey, rerender: v => renderPredators(section, v),
+    });
 }
 
-function renderProjects(section) {
+
+// Projects (#projects: awards, agreements, press) visual styles: same cards (title, description,
+// article link) over the section photo, different look. Prod uses config "projects_variant".
+const PROJECTS_VARIANTS = {
+    clasico: { label: "Clásico" },
+    cristal: { label: "Cristal" },
+    hitos: { label: "Hitos" },
+    panel: { label: "Panel único" },
+    cita: { label: "Cita" },
+    prensa: { label: "Prensa" },
+};
+
+/** "unirioja.es" from an article URL (for the Prensa style); "" when it cannot be parsed. */
+function linkSource(url) {
+    try {
+        return new URL(url).hostname.replace(/^www\./, "");
+    } catch (_e) {
+        return "";
+    }
+}
+
+function renderProjects(section, variantOverride) {
+    const variantKey = variantOverride || resolveSectionVariant("projects", PROJECTS_VARIANTS, "clasico");
     const projectsSection = document.getElementById('projects') || document.createElement('section');
     projectsSection.id = 'projects';
     projectsSection.role = 'contentinfo';
-    projectsSection.classList.add('bg');
+    projectsSection.className = `bg projects--${variantKey}`;
     
     if (section.background) projectsSection.style.backgroundImage = `url(${resolveAsset(section.background)})`;
     if (section.font) projectsSection.style.color = section.font;
@@ -1186,6 +1470,7 @@ function renderProjects(section) {
                     const cardContent = `
                         <div class="card">
                             <div class="project-info">
+                                ${hasLink && linkSource(project.link) ? `<span class="project-source">${linkSource(project.link)}</span>` : ""}
                                 <h3>${project.title}</h3>
                                 <p>${project.description}</p>
                                 ${hasLink ? '<p>(<span>Ir al artículo</span>)</p>' : ""}
@@ -1243,9 +1528,24 @@ function renderProjects(section) {
             }
         });
     }
+    window.mountVariantSwitcher?.(projectsSection, {
+        key: "projects", variants: PROJECTS_VARIANTS, current: variantKey, rerender: v => renderProjects(section, v),
+    });
 }
 
-function renderIdi(section) {
+// I+D+I (#idi) visual styles: same project cards (title, logo, description, article link),
+// different look. Prod uses config "idi_variant" (empty → clasico).
+const IDI_VARIANTS = {
+    clasico: { label: "Clásico" },
+    flotante: { label: "Logo flotante" },
+    lateral: { label: "Lateral" },
+    cuaderno: { label: "Cuaderno" },
+    laboratorio: { label: "Laboratorio" },
+    anillo: { label: "Anillo" },
+};
+
+function renderIdi(section, variantOverride) {
+    const variantKey = variantOverride || resolveSectionVariant("idi", IDI_VARIANTS, "clasico");
     let idiSection = document.getElementById('idi');
     if (!idiSection) {
         idiSection = document.createElement('section');
@@ -1253,6 +1553,7 @@ function renderIdi(section) {
         idiSection.role = 'contentinfo';
         document.body.appendChild(idiSection);
     }
+    idiSection.className = `idi--${variantKey}`;
 
     idiSection.innerHTML = `
         <div class="container">
@@ -1333,13 +1634,32 @@ function renderIdi(section) {
             });
         }
     });
+    idiSection.querySelectorAll(".text-shadow").forEach(applyTextShadow);
+    window.mountVariantSwitcher?.(idiSection, {
+        key: "idi", variants: IDI_VARIANTS, current: variantKey, rerender: v => renderIdi(section, v),
+    });
 }
 
-function renderContact(section) {
+// Contact (#contact) visual styles: same block (icon, title, email, address; links to the map)
+// over the section photo, different look. Prod uses config "contact_variant" (empty → clasico).
+const CONTACT_VARIANTS = {
+    clasico: { label: "Clásico" },
+    cristal: { label: "Cristal" },
+    flotante: { label: "Icono flotante", floating: true },
+    "flotante-cristal": { label: "Flotante cristal", floating: true },
+    correo: { label: "Correo aéreo", airmail: true },
+    "correo-sello": { label: "Correo con sello", airmail: true },
+    "correo-matasellos": { label: "Sello y matasellos", airmail: true },
+    "correo-solapa": { label: "Sobre con solapa", airmail: true },
+};
+
+function renderContact(section, variantOverride) {
+    const variantKey = variantOverride || resolveSectionVariant("contact", CONTACT_VARIANTS, "clasico");
     const contactSection = document.getElementById('contact') || document.createElement('footer');
     contactSection.id = 'contact';
     contactSection.role = 'contentinfo';
-    contactSection.classList.add('bg');
+    const look = CONTACT_VARIANTS[variantKey];
+    contactSection.className = `bg contact--${variantKey}${look.floating ? " contact-floating" : ""}${look.airmail ? " contact-airmail" : ""}`;
     if (section.background) contactSection.style.backgroundImage = `url(${resolveAsset(section.background)})`;
     if (section.font) contactSection.style.color = section.font;
 
@@ -1361,14 +1681,36 @@ function renderContact(section) {
     if (!document.getElementById('contact')) {
         document.body.append(contactSection);
     }
+    window.mountVariantSwitcher?.(contactSection, {
+        key: "contact", variants: CONTACT_VARIANTS, current: variantKey, rerender: v => renderContact(section, v),
+    });
 }
 
-function renderFooter(section) {
+// Footer (#footer) visual styles: same content (logo, copyright, collaborator logos), different
+// look. Prod uses config "footer_variant" (empty → clasico).
+// Each style is a mix of features (CSS classes footer-f-<name>): acento (mint line on top, dividers
+// between logos), inferior (mint line along the bottom), rotulo (label between two fading lines),
+// puntos (small mint dots between logos instead of lines), copyabajo (copyright last, under a
+// fine rule).
+const FOOTER_VARIANTS = {
+    clasico: { label: "Clásico", features: [] },
+    acento: { label: "Línea de acento", features: ["acento"] },
+    rotulo: { label: "Rótulo con líneas", features: ["rotulo"] },
+    "acento-rotulo": { label: "Acento + rótulo", features: ["acento", "rotulo"] },
+    "doble-acento": { label: "Doble acento", features: ["acento", "inferior", "rotulo"] },
+    puntos: { label: "Puntos", features: ["acento", "rotulo", "puntos"] },
+    "copyright-abajo": { label: "Copyright abajo", features: ["acento", "rotulo", "copyabajo"] },
+    "acento-inferior": { label: "Acento inferior", features: ["inferior", "rotulo", "copyabajo"] },
+};
+
+function renderFooter(section, variantOverride) {
     if (!database.footer) return;
+    const variantKey = variantOverride || resolveSectionVariant("footer", FOOTER_VARIANTS, "clasico");
 
     const footerSection = document.getElementById('footer') || document.createElement('section');
     footerSection.id = 'footer';
     footerSection.role = 'contentinfo';
+    footerSection.className = [`footer--${variantKey}`, ...FOOTER_VARIANTS[variantKey].features.map(f => `footer-f-${f}`)].join(" ");
 
     footerSection.style.backgroundColor = section.background;
     footerSection.style.color = section.font;
@@ -1376,11 +1718,11 @@ function renderFooter(section) {
     footerSection.innerHTML = `
         <div class="container">
             ${section.title ? `<h2 class="text-shadow">${section.title}</h2>` : ''}
-            <div>
+            <div class="footer-brand">
                 <img src="${getBasePath()}assets/img/logos/logo.png" width="auto" height="35px" alt="Insectaria" title="Insectaria" style="max-height: 60px; height: auto;aspect-ratio: 6 / 1; max-width: calc(100% - 1rem);">
             </div>
-            ${section.subtitle ? `<h3>${section.subtitle}</h3>` : ''}
-            ${section.text ? `<p>${section.text}</p><hl/><hr>` : ''}
+            ${section.subtitle ? `<h3 class="footer-copy">${section.subtitle}</h3>` : ''}
+            ${section.text ? `<p class="footer-colab">${section.text}</p><hr class="footer-rule">` : ''}
             <div class="footer-list">
                 ${database.footer.map(collab => `
                     <div class="footer-row">
@@ -1411,6 +1753,9 @@ function renderFooter(section) {
     if (!document.getElementById('footer')) {
         document.body.append(footerSection);
     }
+    window.mountVariantSwitcher?.(footerSection, {
+        key: "footer", variants: FOOTER_VARIANTS, current: variantKey, rerender: v => renderFooter(section, v),
+    });
 }
 
 function renderModal() {

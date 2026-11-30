@@ -150,10 +150,7 @@ a.nolink {
     transform: translateY(-0.50rem) rotate(-45deg);
 }
 #hero{
-    height: calc(100dvh - 3rem);
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    padding: 5rem 0;
     color: #FFFFFF;
     position: relative;
     text-shadow: 0 0 4px rgba(0,0,0,0.45), 0 0 1px rgba(0,0,0,0.4);  /* small faint halo all round, for legibility over photos */
@@ -165,36 +162,11 @@ a.nolink {
     right: 0;
     top: 0;
     bottom: 0;
-    background: rgba(14, 16, 17, 0.2);
+    background: rgba(14, 16, 17, 0.35);
     z-index: 1;
 }
 #hero>.container{
     z-index: 2;
-    text-align: center;
-}
-
-#hero h1{
-    font-size: clamp(48px, 10vw, 90px);
-    font-weight: 600;
-    font-family: sans-serif;
-    margin: 0;
-    overflow-wrap: break-word;
-    word-break: break-word;
-}
-
-#hero h2{
-    font-size: clamp(24px, 5vw, 50px);
-    margin: 0;
-    overflow-wrap: break-word;
-    word-break: break-word;
-}
-
-#hero h3{
-    font-size: clamp(18px, 3.8vw, 40px);
-    font-weight: bold;
-    margin: 0.5em 0 0 0;
-    overflow-wrap: break-word;
-    word-break: break-word;
 }
 #where .description > * {
     margin-left: auto;
@@ -355,6 +327,175 @@ a.nolink {
     .crops-content { --visible: 1; }
     .crops-arrow-prev { left: 4px; }
     .crops-arrow-next { right: 4px; }
+}
+
+/* ===== Cultivos: carousel visual styles (crops--<style> on #where; clasico = base rules) ===== */
+.crop-media { width: 100%; display: flex; justify-content: center; }
+.crop-pests { list-style: none; margin: 0; padding: 0; }
+
+/* ===== Cultivos: pest list looks (lista--<look> on #where; set when the text is a "- " list) ===== */
+/* The list is as wide as its longest line and centred in the crop; lines stay left-aligned */
+#where .crop-pests { align-self: center; width: fit-content; max-width: 100%; text-align: left; counter-reset: pest; }
+#where .crop-pests li { position: relative; counter-increment: pest; }
+#where .crop-pests li::before { position: absolute; color: #2AD7A8; font-weight: 700; }
+
+/* Checks: ✓ with dashed lines between pests */
+#where.lista--checks .crop-pests li { padding: .3rem 0 .3rem 1.6rem; border-top: 1px dashed #e6e6e6; }
+#where.lista--checks .crop-pests li::before { content: "✓"; left: .2rem; }
+
+/* Puntos: small green dots, airy, no lines */
+#where.lista--puntos .crop-pests li { padding: .25rem 0 .25rem 1.1rem; }
+#where.lista--puntos .crop-pests li::before {
+    content: "";
+    top: 50%;
+    left: .2rem;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2AD7A8;
+    transform: translateY(-50%);
+}
+
+/* Flecha: "›" marker with fine solid lines */
+#where.lista--flecha .crop-pests li { padding: .3rem 0 .3rem 1.2rem; border-top: 1px solid #e9e9e9; }
+#where.lista--flecha .crop-pests li:first-child { border-top: none; }
+#where.lista--flecha .crop-pests li::before { content: "›"; left: .25rem; font-size: 1.15rem; line-height: 1.15; }
+
+/* Guion: a short green dash, light and editorial */
+#where.lista--guion .crop-pests li { padding: .2rem 0 .2rem 1.4rem; }
+#where.lista--guion .crop-pests li::before {
+    content: "";
+    top: 50%;
+    left: 0;
+    width: .8rem;
+    height: 2px;
+    border-radius: 2px;
+    background: #2AD7A8;
+}
+
+/* Numerada: numbers in small mint circles */
+#where.lista--numerada .crop-pests li { padding: .3rem 0 .3rem 1.9rem; }
+#where.lista--numerada .crop-pests li::before {
+    content: counter(pest);
+    top: 50%;
+    left: 0;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: #E5FAF4;
+    color: #1d8f70;
+    font-size: .75rem;
+    line-height: 1.35rem;
+    text-align: center;
+    transform: translateY(-50%);
+}
+
+/* Etiquetas: pills, centred and wrapping */
+#where.lista--chips .crop-pests { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; width: 100%; }
+#where.lista--chips .crop-pests li {
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    color: #1d8f70;
+    font-size: .85rem;
+    font-weight: 500;
+}
+#where.lista--chips .crop-pests li::before { content: none; }
+
+/* Degradado: each crop on a soft panel fading into white at the bottom, no separators */
+.crops--degradado .crop-entry::before,
+.crops--degradado-reflejo .crop-entry::before { display: none; }
+.crops--degradado .crop-entry,
+.crops--degradado-reflejo .crop-entry {
+    border-radius: 1rem;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0) 25%, rgba(255, 255, 255, 0.9) 100%);
+    padding-bottom: 1.25rem;
+}
+.crops--degradado .crop-entry img.crop-image { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.12)); }
+.crops--degradado .crop-entry.hoverable:hover img.crop-image { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.18)); }
+
+/* Limpio: Clásico without separators, nothing around the images */
+.crops--limpio .crop-entry::before { display: none; }
+
+/* Reflejo: the image mirrored faintly on a glossy floor (Chromium/Safari; elsewhere no reflection) */
+.crops--reflejo .crop-entry::before { display: none; }
+/* The reflection takes no layout space: the bottom margin makes room for its visible quarter.
+   Also used by Degradado + reflejo (Degradado panel above) */
+.crops--reflejo .crop-media,
+.crops--degradado-reflejo .crop-media { margin-bottom: 2.5rem; }
+.crops--reflejo .crop-entry img.crop-image,
+.crops--degradado-reflejo .crop-entry img.crop-image {
+    -webkit-box-reflect: below 2px linear-gradient(to bottom, transparent 75%, rgba(255, 255, 255, 0.35) 100%);
+}
+@supports not (-webkit-box-reflect: below) {
+    .crops--reflejo .crop-media,
+    .crops--degradado-reflejo .crop-media { margin-bottom: 0; }
+}
+
+/* Separador luminoso: Clásico with white glowing separators and a soft shadow under the images */
+.crops--luminoso .crop-entry:not(:first-child)::before {
+    width: 6px;
+    left: calc(var(--gap) / -2 - 3px);
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.9) 50%, rgba(255, 255, 255, 0));
+    filter: blur(3px);
+}
+.crops--luminoso .crop-entry img.crop-image { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.12)); }
+.crops--luminoso .crop-entry.hoverable:hover img.crop-image { filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.18)); }
+
+/* ===== Cultivos: arrow looks (arrows--<look> on #where; cuadrada = base .crops-arrow) ===== */
+/* Side gutters so the arrows never sit over the crops (all but square arrows over Clásico) */
+#where.arrows-gutter .crops-carousel.has-arrows.is-active { padding-inline: 56px; box-sizing: border-box; }
+#where.arrows-gutter .crops-arrow-prev { left: 0; }
+#where.arrows-gutter .crops-arrow-next { right: 0; }
+#where:not(.arrows--cuadrada) .crops-arrow { width: 44px; height: 44px; border-radius: 50%; font-size: 18px; }
+
+/* Redonda: frosted white, green icon */
+#where.arrows--redonda .crops-arrow {
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.75));
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 6px 16px rgba(30, 40, 50, 0.12);
+    color: #1d8f70;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+/* Contorno: green ring that fills on hover */
+#where.arrows--contorno .crops-arrow {
+    background: transparent;
+    border: 1.5px solid #2AD7A8;
+    box-shadow: none;
+    color: #1d8f70;
+}
+/* Sólida: solid green with a white icon */
+#where.arrows--solida .crops-arrow {
+    background: #2AD7A8;
+    box-shadow: 0 4px 12px rgba(42, 215, 168, 0.35);
+    color: #FFFFFF;
+}
+/* Solo icono: a large green chevron, no button shape */
+#where.arrows--chevron .crops-arrow {
+    background: transparent;
+    box-shadow: none;
+    color: #1d8f70;
+    font-size: 28px;
+    transition: color .3s ease, transform .3s ease;
+}
+@media (hover: hover) {
+    #where.arrows--redonda .crops-arrow:hover {
+        background: #FFFFFF;
+        color: #2AD7A8;
+        box-shadow: 0 8px 20px rgba(30, 40, 50, 0.16);
+    }
+    #where.arrows--contorno .crops-arrow:hover { background: #2AD7A8; color: #FFFFFF; }
+    #where.arrows--solida .crops-arrow:hover { background: #1d8f70; color: #FFFFFF; }
+    #where.arrows--chevron .crops-arrow:hover { background: transparent; color: #2AD7A8; }
+    #where.arrows--chevron .crops-arrow-prev:hover { transform: translate(-3px, -50%); }
+    #where.arrows--chevron .crops-arrow-next:hover { transform: translate(3px, -50%); }
+}
+@media (max-width: 650px) {
+    #where.arrows-gutter .crops-carousel.has-arrows.is-active { padding-inline: 46px; }
+    #where:not(.arrows--cuadrada) .crops-arrow { width: 38px; height: 38px; font-size: 16px; }
+    #where.arrows--chevron .crops-arrow { font-size: 24px; }
 }
 
 /* ============================================================
@@ -1905,7 +2046,6 @@ h2.text-shadow {
     margin-bottom: 1rem;
 }
 .topics--tarjetas .topics-lead,
-.topics--lateral .topics-lead,
 .topics--acordeon .topics-lead { display: none; }
 .topics-panel {
     text-align: left;
@@ -1925,53 +2065,11 @@ h2.text-shadow {
     to { opacity: 1; transform: none; }
 }
 
-/* Pestañas */
-.topics-tabs {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: .5rem;
-    margin-bottom: 2rem;
-}
-.topics-tab {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    padding: .6rem 1.2rem;
-    border-radius: 999px;
-    background: #f7f7f7;
-    transition: background-color .3s, color .3s;
-}
-.topics-tab .topics-icon { font-size: 1.2rem; }
-.topics-tab.is-active { background: #2AD7A8; color: #FFFFFF; }
-.topics-tab.is-active .topics-icon { color: #FFFFFF; }
-.topics--pestanas .topics-panels { max-width: 900px; margin: 0 auto; }
-
-/* Lista lateral */
-.topics-side {
-    display: grid;
-    grid-template-columns: minmax(200px, 1fr) 3fr;
-    gap: 2.5rem;
-    text-align: left;
-}
-.topics-side-list { display: flex; flex-direction: column; gap: .25rem; }
-.topics-side-item {
-    display: grid;
-    grid-template-columns: 2rem 1fr;
-    align-items: center;
-    column-gap: .5rem;
-    text-align: left;
-    padding: .9rem 1rem;
-    border-left: 3px solid #e6e6e6;
-    transition: border-color .3s, background-color .3s;
-}
-.topics-side-item .topics-summary { display: block; grid-column: 2; }
-.topics-side-item.is-active { border-left-color: #2AD7A8; background: #E5FAF4; }
-
 /* Tarjetas */
+/* JS shows the cards only while all fit in one row (min 200px each, 1rem gap: TOPICS_CARD_* in script.js) */
 .topics-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(var(--topics-count), 1fr);
     gap: 1rem;
     margin-bottom: 1.5rem;
 }
@@ -2054,17 +2152,8 @@ h2.text-shadow {
 
 @media (max-width: 750px) {
     .topics-panel.has-image { grid-template-columns: 1fr; }
-    .topics-side { grid-template-columns: 1fr; gap: 1rem; }
-    .topics-side-list { flex-direction: row; overflow-x: auto; padding-bottom: .25rem; }
-    .topics-side-item { flex: 0 0 auto; border-left: none; border-bottom: 3px solid #e6e6e6; }
-    .topics-side-item.is-active { border-bottom-color: #2AD7A8; }
-    .topics-side-item .topics-summary { display: none; }
-    .topics-tabs { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: .25rem; }
-    .topics-tab { flex: 0 0 auto; }
-    .topics-cards { grid-template-columns: repeat(2, 1fr); }
     .topics--tarjetas .topics-panel { padding: 1.25rem; }
     .topics-accordion-head .topics-summary { display: none; }
-    .topics--lateral .topics-lead,
     .topics--acordeon .topics-lead { display: block; }
     .topics--acordeon .topics-panel { padding-left: .25rem; }
 }
@@ -2078,15 +2167,16 @@ h2.text-shadow {
     white-space: nowrap;
 }
 
-/* ===== Hero: background slideshow (all layouts) ===== */
+/* ===== Hero: background slideshow ===== */
 .hero-bg {
     position: absolute;
     inset: 0;
     z-index: 0;
     background-size: cover;
-    background-position: bottom;
+    background-position: center 35%;
     background-repeat: no-repeat;
     opacity: 0;
+    will-change: opacity;  /* keep each layer on the GPU: no re-raster at every fade start */
 }
 /* Only the incoming layer fades in, over the outgoing one kept fully opaque underneath
    (is-prev), so the cross-fade never shows the hero background colour in between. */
@@ -2099,58 +2189,1255 @@ h2.text-shadow {
 /* Content above the layers and the ::before overlay */
 #hero > .container { position: relative; }
 
-/* ===== Hero: low full-width banners ===== */
-#hero.hero-banner {
-    height: auto;
-    display: block;
-    padding: 5rem 0;
-}
-#hero.hero-banner::before { background: rgba(14, 16, 17, 0.35); }
-#hero.hero-banner .hero-bg { background-position: center 35%; }
-#hero.hero-banner .nolink { display: block; width: 100%; cursor: pointer; }
-.hero-banner-content {
+/* ===== Hero: low full-width banner, title | accent divider | subtitle + text ===== */
+#hero .nolink { display: block; width: 100%; cursor: pointer; }
+.hero-content {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 2rem;
     max-width: 1200px;
     margin: 0 auto;
     padding-inline: 1.5rem;
-    text-align: left;
 }
-#hero .hero-lead {
-    font-size: clamp(26px, 3.6vw, 46px);
+#hero .hero-title {
+    font-size: clamp(26px, 3.6vw, 46px);  /* max size: fitHeroTitle shrinks it to fit one line */
     font-weight: 600;
     margin: 0;
+    min-width: 0;  /* lets the flex item shrink so JS can measure the overflow */
 }
+/* One line while fitHeroTitle shrinks the font (removed if it still overflows at the minimum) */
+#hero .hero-title.is-fitting { white-space: nowrap; }
 #hero .hero-side {
-    font-size: clamp(15px, 1.6vw, 22px);
-    margin: 0;
-    text-align: right;
-}
-/* Divisor: both blocks together, centered, with an accent line between */
-.hero--banner-divisor .hero-banner-content { justify-content: center; }
-#hero.hero--banner-divisor .hero-side {
+    flex-shrink: 0;
+    max-width: 45%;
     text-align: left;
     padding-left: 2rem;
     border-left: 3px solid #2AD7A8;
 }
-/* Centrado: always stacked */
-.hero--banner-centrado .hero-banner-content { flex-direction: column; gap: .4rem; text-align: center; }
-#hero.hero--banner-centrado .hero-side { text-align: center; }
+#hero .hero-sub {
+    font-size: clamp(18px, 2vw, 28px);
+    font-weight: 600;
+    margin: 0;
+}
+#hero .hero-text {
+    font-size: clamp(15px, 1.6vw, 22px);
+    font-weight: bold;
+    margin: .35rem 0 0;
+}
 @media (max-width: 750px) {
-    #hero.hero-banner { padding: 4.5rem 0; }
-    .hero-banner-content { flex-direction: column; align-items: flex-start; gap: .5rem; }
-    #hero.hero-banner .hero-side { text-align: left; }
-    .hero--banner-divisor .hero-banner-content,
-    .hero--banner-centrado .hero-banner-content { align-items: center; text-align: center; }
-    #hero.hero--banner-divisor .hero-side,
-    #hero.hero--banner-centrado .hero-side {
+    #hero { padding: 4.5rem 0; }
+    .hero-content { flex-direction: column; gap: .5rem; text-align: center; }
+    #hero .hero-title { max-width: 100%; }
+    #hero .hero-side {
+        max-width: none;
         text-align: center;
         border-left: none;
         padding-left: 0;
+        border-top: 3px solid #2AD7A8;
+        padding-top: .5rem;
     }
-    #hero.hero--banner-divisor .hero-side { border-top: 3px solid #2AD7A8; padding-top: .5rem; }
+}
+
+/* ===== About (#about): methodology step styles (about--<style> on #about; clasico = base rules) ===== */
+.methodology-icon-wrap { position: relative; display: inline-block; }
+.methodology-step { display: none; }
+
+/* Suave: mint circles with a green icon, no shadow; thin green chevrons */
+#about.about--suave .methodology-entry i {
+    background: #E5FAF4;
+    box-shadow: none;
+    color: #1d8f70;
+}
+#about.about--suave .methodology-content > div::after { border-color: #2AD7A8; }
+
+/* Línea de tiempo: one line joins the circles (4 in a row); numbers under the icons */
+#about.about--linea .methodology-entry i {
+    position: relative;
+    z-index: 1;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px #2AD7A8, 0 6px 16px rgba(0, 0, 0, 0.08);
+    color: #1d8f70;
+}
+#about.about--linea .methodology-step {
+    display: block;
+    margin: .75rem auto 0;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    color: #2AD7A8;
+}
+#about.about--linea .methodology-step::before { content: "PASO "; }
+@media (min-width: 951px) {
+    #about.about--linea .methodology-content > div::after { content: none; }
+    #about.about--linea .methodology-entry::before {
+        content: "";
+        position: absolute;
+        top: calc(1rem + 20px + 75px - 1px);  /* entry padding + icon margin + half the circle */
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: #cfeee5;
+    }
+    #about.about--linea .methodology-entry:first-child::before { left: 50%; }
+    #about.about--linea .methodology-entry:last-child::before { right: 50%; }
+}
+@media (max-width: 950px) {
+    #about.about--linea .methodology-content > div::after { border-color: #2AD7A8; }
+}
+
+/* Progreso: white circle inside a green ring filled up to the step (1/4, 2/4… of the turn).
+   The ring loads from empty when the section scrolls into view (.is-inview, set once from JS),
+   one step after another; --ring is registered so the gradient angle can transition. */
+@property --ring {
+    syntax: "<angle>";
+    inherits: true;  /* the ::after shine is clipped to the filled arc */
+    initial-value: 0deg;
+}
+@property --glint {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+#about.about--progreso .methodology-entry i {
+    --ring: 0deg;
+    background:
+        radial-gradient(closest-side, #FFFFFF 91%, transparent 92%),
+        conic-gradient(#2AD7A8 var(--ring), #E3EFEB 0);
+    box-shadow: 0 0 14px rgba(0, 0, 0, 0.06);
+    color: #1d8f70;
+    transition: --ring 1.1s cubic-bezier(0.45, 0, 0.25, 1);
+    transition-delay: calc((var(--step) - 1) * 0.45s);
+}
+#about.about--progreso.is-inview .methodology-entry i { --ring: calc(var(--step) / var(--steps) * 360deg); }
+/* Not disabled under prefers-reduced-motion: it is a colour fill in place, nothing moves */
+/* Loading-bar stripes: once loaded, light stripes keep flowing along the green arc, like an
+   animated striped progress bar; clipped to the ring (radial mask) and to the filled part
+   (conic mask up to --ring). The pattern repeats every 14deg, so turning 14deg loops seamlessly. */
+#about.about--progreso .methodology-entry i { position: relative; }
+#about.about--progreso .methodology-entry i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from var(--glint), rgba(255, 255, 255, 0.4) 0deg 6deg, transparent 7deg 13deg, rgba(255, 255, 255, 0.4) 14deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 91%, #000 92%), conic-gradient(#000 var(--ring), transparent 0);
+    -webkit-mask-composite: source-in;
+    mask: radial-gradient(closest-side, transparent 91%, #000 92%), conic-gradient(#000 var(--ring), transparent 0);
+    mask-composite: intersect;
+    pointer-events: none;
+}
+#about.about--progreso.is-inview .methodology-entry i::after {
+    animation: about-glint .9s linear infinite;
+    animation-delay: calc(1.1s + (var(--step) - 1) * 0.45s);  /* after its ring has loaded */
+}
+@keyframes about-glint {
+    from { --glint: 0deg; }
+    to { --glint: 14deg; }
+}
+#about.about--progreso .methodology-content > div::after { border-color: #2AD7A8; }
+
+/* Agua: the glossy Burbuja drop whose outline wobbles, like a floating bubble. Only the
+   bubble moves: it is the ::after layer behind the icon, the icon itself stays still. Three
+   independent loops with unrelated lengths (outline, squash, tilt), each also a bit different
+   per step, so the combined motion never visibly repeats. */
+#about.about--agua .methodology-entry i {
+    position: relative;
+    z-index: 0;
+    background: none;
+    box-shadow: none;
+    color: #1d8f70;
+}
+#about.about--agua .methodology-entry i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 22%),
+        radial-gradient(circle at 50% 45%, #F4FDFA 0%, #D3F4E9 70%, #B9EBDB 100%);
+    box-shadow:
+        inset 0 -8px 18px rgba(29, 143, 112, 0.18),
+        0 8px 18px rgba(29, 143, 112, 0.12);
+    border-radius: 60% 40% 55% 45% / 45% 60% 40% 55%;
+    animation:
+        about-blob calc(8s + var(--step) * 1s) ease-in-out infinite,
+        about-squash calc(4.7s + var(--step) * 0.7s) ease-in-out infinite,
+        about-tilt calc(11.5s - var(--step) * 0.9s) ease-in-out infinite;
+    animation-delay: calc(var(--step) * -2s), calc(var(--step) * -1.2s), calc(var(--step) * -3.1s);
+}
+@keyframes about-blob {
+    0%, 100% { border-radius: 60% 40% 55% 45% / 45% 60% 40% 55%; }
+    14% { border-radius: 43% 57% 64% 36% / 58% 38% 62% 42%; }
+    31% { border-radius: 55% 45% 38% 62% / 40% 63% 47% 53%; }
+    47% { border-radius: 38% 62% 52% 48% / 62% 45% 55% 38%; }
+    63% { border-radius: 64% 36% 44% 56% / 50% 40% 36% 64%; }
+    82% { border-radius: 47% 53% 60% 40% / 37% 58% 52% 48%; }
+}
+@keyframes about-squash {
+    0%, 100% { scale: 1 1; }
+    22% { scale: 1.05 0.96; }
+    41% { scale: 0.98 1.03; }
+    58% { scale: 1.03 0.99; }
+    79% { scale: 0.96 1.05; }
+}
+@keyframes about-tilt {
+    0%, 100% { rotate: 0deg; }
+    30% { rotate: 6deg; }
+    65% { rotate: -5deg; }
+}
+#about.about--agua .methodology-content > div::after { border-color: #2AD7A8; }
+
+/* Burbuja: glossy water-drop circle; mint body, bright highlight top-left, soft inner shade */
+#about.about--burbuja .methodology-entry i {
+    background:
+        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 22%),
+        radial-gradient(circle at 50% 45%, #F4FDFA 0%, #D3F4E9 70%, #B9EBDB 100%);
+    box-shadow:
+        inset 0 -8px 18px rgba(29, 143, 112, 0.18),
+        0 8px 18px rgba(29, 143, 112, 0.12);
+    color: #1d8f70;
+    transition: transform .35s ease;
+}
+@media (hover: hover) {
+    #about.about--burbuja .methodology-entry:hover i { transform: translateY(-4px); }
+}
+#about.about--burbuja .methodology-content > div::after { border-color: #2AD7A8; }
+
+/* Hoja: leaf-shaped mint badge (one sharp corner) with a green icon; green chevrons */
+#about.about--hoja .methodology-entry i {
+    background: linear-gradient(145deg, #EFFCF8, #D9F6EC);
+    box-shadow: none;
+    border-radius: 50% 0 50% 0;
+    color: #1d8f70;
+}
+#about.about--hoja .methodology-content > div::after { border-color: #2AD7A8; }
+
+/* ===== Services (#services): card styles (services--<style> on #services; clasico = base rules) ===== */
+/* Cristal: frosted glass cards over the section photo, white text; the hover photo gets a dark veil */
+#services.services--cristal .card {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+#services.services--cristal .icon { background: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+#services.services--cristal .icon i { color: #FFFFFF; }
+#services.services--cristal .hover-bg .card::after { background: rgba(14, 16, 17, 0.45); }
+
+/* The text shadow used for white text on photos must not blur the icon glyphs */
+#services .icon i { text-shadow: none; }
+
+/* Cristal ahumado: frosted card over the section photo */
+#services.services--ahumado .card {
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+}
+
+/* Cristal ahumado: smoked dark glass, white text, mint icon */
+#services.services--ahumado .card {
+    background: rgba(14, 16, 17, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+}
+#services.services--ahumado .icon { background: rgba(42, 215, 168, 0.16); box-shadow: inset 0 0 0 1px rgba(42, 215, 168, 0.45); }
+#services.services--ahumado .icon i { color: #5BE6C0; }
+#services.services--ahumado .hover-bg .card::after { background: rgba(14, 16, 17, 0.6); }
+
+/* Cristal vivo: Cristal that, on hover, lifts and brightens instead of showing the photo */
+#services.services--vivo .card {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform .35s ease, background-color .35s ease, box-shadow .35s ease, border-color .35s ease;
+}
+#services.services--vivo .card:hover {
+    transform: translateY(-8px);
+    background: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+#services.services--vivo .hover-bg .card::before,
+#services.services--vivo .hover-bg .card::after { display: none; }
+#services.services--vivo .icon { background: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); transition: background-color .35s ease; }
+#services.services--vivo .icon i { color: #FFFFFF; transition: color .35s ease; }
+#services.services--vivo .card:hover .icon { background: #FFFFFF; }
+#services.services--vivo .card:hover .icon i { color: #2AD7A8; }
+
+/* ===== Floating icon family (.services-floating): glass card, icon disc half out of its top edge ===== */
+/* Each card gets room above it for its icon, so stacked rows never overlap */
+#services.services-floating .service-card { padding-top: calc(42px + 1.5rem); }
+#services.services-floating .card {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    overflow: visible;  /* let the icon stick out (the hover photo is clipped by its own radius) */
+}
+#services.services-floating .hover-bg .card::before,
+#services.services-floating .hover-bg .card::after { border-radius: inherit; }
+#services.services-floating .hover-bg .card::after { background: rgba(14, 16, 17, 0.45); }
+#services.services-floating .icon {
+    width: 84px;
+    height: 84px;
+    padding-top: 22px;
+    margin-top: calc(-42px - 1rem);  /* half of it above the card (service-info has 1rem padding) */
+    background: #FFFFFF;
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.25), 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+#services.services-floating .icon i { font-size: 40px; }
+
+/* Flotante ahumado: smoked dark glass card, white disc with the green icon */
+#services.services--flotante-ahumado .card {
+    background: rgba(14, 16, 17, 0.38);
+    border-color: rgba(255, 255, 255, 0.14);
+    text-shadow: none;
+}
+#services.services--flotante-ahumado .hover-bg .card::after { background: rgba(14, 16, 17, 0.6); }
+
+/* Flotante menta: green disc with a white icon, mint glass ring around it */
+#services.services--flotante-menta .icon {
+    background: linear-gradient(145deg, #3be3b5, #1fbf94);
+    box-shadow: 0 0 0 6px rgba(42, 215, 168, 0.28), 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+#services.services--flotante-menta .icon i { color: #FFFFFF; }
+
+/* Flotante vivo: on hover the card lifts and brightens and the disc rises a little further;
+   no hover photo. Flotante vivo con fondo: the same lift, and the service photo shows (dark veil) */
+#services.services--flotante-vivo .card,
+#services.services--flotante-vivo-fondo .card { transition: transform .35s ease, background-color .35s ease, box-shadow .35s ease, border-color .35s ease; }
+#services.services--flotante-vivo .card:hover,
+#services.services--flotante-vivo-fondo .card:hover {
+    transform: translateY(-6px);
+    background: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+#services.services--flotante-vivo .hover-bg .card::before,
+#services.services--flotante-vivo .hover-bg .card::after { display: none; }
+#services.services--flotante-vivo-fondo .hover-bg .card::after { background: rgba(14, 16, 17, 0.58); }  /* white text over light photos */
+#services.services--flotante-vivo .icon,
+#services.services--flotante-vivo-fondo .icon { transition: transform .35s ease, box-shadow .35s ease; }
+#services.services--flotante-vivo .card:hover .icon,
+#services.services--flotante-vivo-fondo .card:hover .icon {
+    transform: translateY(-8px) scale(1.06);
+    box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.3), 0 14px 26px rgba(0, 0, 0, 0.25);
+}
+
+/* ===== Portfolio (#portfolio): predator card styles (portfolio--<style>; clasico = base rules) ===== */
+/* All styles but Clásico: same photo shape for every card and a gentler zoom on hover */
+#portfolio:not(.portfolio--clasico) .predator-image > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    transition: transform .8s ease;
+}
+#portfolio:not(.portfolio--clasico) .predator-card:hover img { transform: scale(1.08); }
+#portfolio:not(.portfolio--clasico) .predator-info h4 { border-bottom: none; }
+
+/* Redondeado: rounded white card, soft shadow, stage as a mint pill; lifts on hover */
+#portfolio.portfolio--redondeado .card {
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+#portfolio.portfolio--redondeado .predator-card:hover .card { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12); }
+#portfolio.portfolio--redondeado .predator-info { background: #FFFFFF; }
+#portfolio.portfolio--redondeado .predator-info h4,
+#portfolio.portfolio--flotante .predator-info h4 {
+    padding: .15rem .7rem;
+    border-radius: 999px;
+    background: #E5FAF4;
+    color: #1d8f70;
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+/* Panel flotante: white rounded info panel overlapping the bottom of the photo */
+#portfolio.portfolio--flotante .card { background: transparent; box-shadow: none; }
+#portfolio.portfolio--flotante .predator-image { border-radius: 1rem; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+#portfolio.portfolio--flotante .predator-info {
+    position: relative;
+    margin: -2.75rem 1rem 0;
+    border-radius: 1rem;
+    background: #FFFFFF;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.1);
+    transition: transform .35s ease;
+}
+#portfolio.portfolio--flotante .predator-card:hover .predator-info { transform: translateY(-6px); }
+
+/* Etiqueta sobre foto: rounded card; the stage is a white tag pinned on the photo's corner */
+#portfolio.portfolio--etiqueta .card {
+    position: relative;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+#portfolio.portfolio--etiqueta .predator-card:hover .card { transform: translateY(-4px); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.12); }
+#portfolio.portfolio--etiqueta .predator-info { background: #FFFFFF; }
+#portfolio.portfolio--etiqueta .predator-info h4 {
+    position: absolute;
+    top: .75rem;
+    left: .75rem;
+    margin: 0;
+    padding: .25rem .75rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #1d8f70;
+    font-size: .8rem;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* Visor: a camera / microscope viewfinder. Corner brackets frame the subject and close in on
+   hover; the caption in technical mono type */
+#portfolio.portfolio--visor .card {
+    border-radius: .75rem;
+    overflow: hidden;
+    background: #FFFFFF;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.08);
+}
+#portfolio.portfolio--visor .predator-image { position: relative; }
+#portfolio.portfolio--visor .predator-image::after {
+    --c: rgba(255, 255, 255, 0.95);
+    --l: 26px;
+    content: "";
+    position: absolute;
+    inset: 14px;
+    pointer-events: none;
+    background:
+        linear-gradient(var(--c), var(--c)) top left / var(--l) 2px,
+        linear-gradient(var(--c), var(--c)) top left / 2px var(--l),
+        linear-gradient(var(--c), var(--c)) top right / var(--l) 2px,
+        linear-gradient(var(--c), var(--c)) top right / 2px var(--l),
+        linear-gradient(var(--c), var(--c)) bottom left / var(--l) 2px,
+        linear-gradient(var(--c), var(--c)) bottom left / 2px var(--l),
+        linear-gradient(var(--c), var(--c)) bottom right / var(--l) 2px,
+        linear-gradient(var(--c), var(--c)) bottom right / 2px var(--l);
+    background-repeat: no-repeat;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.35));
+    transition: inset .45s cubic-bezier(.3, .7, .3, 1);
+}
+#portfolio.portfolio--visor .predator-card:hover .predator-image::after { --c: #5BE6C0; inset: 28px; }
+#portfolio.portfolio--visor .predator-image::before {  /* centre crosshair */
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    transform: translate(-50%, -50%);
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.8)) center / 100% 1px no-repeat,
+        linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.8)) center / 1px 100% no-repeat;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity .45s ease;
+    pointer-events: none;
+}
+#portfolio.portfolio--visor .predator-card:hover .predator-image::before { opacity: 1; }
+#portfolio.portfolio--visor .predator-info { background: #FFFFFF; }
+#portfolio.portfolio--visor .predator-info h4 {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: .75rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #1d8f70;
+}
+#portfolio.portfolio--visor .predator-info h4::before { content: "● "; color: #2AD7A8; font-size: .6rem; vertical-align: middle; }
+
+/* Revista: editorial cover, lighter. Photo with a soft dark fade at the bottom; mint kicker,
+   serif italic name and description over it */
+#portfolio.portfolio--revista .card {
+    position: relative;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(10, 20, 16, 0.14);
+}
+#portfolio.portfolio--revista .predator-image > img { aspect-ratio: 4 / 3.2; }
+#portfolio.portfolio--revista .predator-info {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: flex-start;
+    text-align: left;
+    padding: 4rem 1.3rem 1.1rem;
+    background: linear-gradient(to bottom, rgba(8, 14, 12, 0) 0%, rgba(8, 14, 12, 0.45) 45%, rgba(8, 14, 12, 0.78) 100%);
+    color: #FFFFFF;
+}
+#portfolio.portfolio--revista .predator-info h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.45rem;
+    font-weight: normal;
+    line-height: 1.15;
+}
+#portfolio.portfolio--revista .predator-info h4 {
+    order: -1;
+    font-size: .68rem;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: #5BE6C0;
+    font-weight: 700;
+}
+#portfolio.portfolio--revista .predator-info p { font-size: .9rem; opacity: .9; margin-top: .3rem; }
+
+/* Lupa: a round magnifying lens (PORTFOLIO_ZOOM, 1.6x) follows the pointer over the photo (JS) */
+#portfolio.portfolio--lupa .card {
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #FFFFFF;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.08);
+}
+#portfolio.portfolio--lupa .predator-image { position: relative; cursor: none; }
+#portfolio.portfolio--lupa .predator-card:hover img { transform: none; }  /* the lens does the zoom */
+#portfolio.portfolio--lupa .predator-lens {
+    position: absolute;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    overflow: hidden;
+    transform: translate(-50%, -50%) scale(.6);
+    box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px rgba(42, 215, 168, 0.85), 0 12px 28px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transition: opacity .25s ease, transform .25s ease;
+    pointer-events: none;
+    z-index: 2;
+}
+#portfolio.portfolio--lupa .predator-lens img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: none;
+    aspect-ratio: auto;
+    object-fit: cover;
+    transition: none;
+}
+#portfolio.portfolio--lupa .predator-image:hover .predator-lens { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#portfolio.portfolio--lupa .predator-info { background: #FFFFFF; }
+#portfolio.portfolio--lupa .predator-info h4 {
+    padding: .15rem .7rem;
+    border-radius: 999px;
+    background: #E5FAF4;
+    color: #1d8f70;
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+/* ===== I+D+I (#idi): project card styles (idi--<style> on #idi; clasico = base rules) ===== */
+/* All styles but Clásico: the "(Ir al artículo)" line becomes a mint pill link (parentheses hidden) */
+#idi:not(.idi--clasico) .idi-card .card > p:has(> span) { font-size: 0; margin: .9rem 0 0; }
+#idi:not(.idi--clasico) .idi-card .card > p > span {
+    display: inline-block;
+    padding: .35rem .95rem;
+    border-radius: 999px;
+    background: #E5FAF4;
+    color: #1d8f70;
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .3s ease, color .3s ease;
+}
+#idi:not(.idi--clasico) .idi-card .card > p > span::after { content: " →"; }
+#idi:not(.idi--clasico) .idi-card:hover .card > p > span { background: #2AD7A8; color: #FFFFFF; }
+
+/* Logo flotante: the logo disc sits half out of the card's top edge (like Services' floating icon) */
+#idi.idi--flotante .idi-card { padding-top: calc(48px + 1.5rem); }
+#idi.idi--flotante .card {
+    overflow: visible;  /* let the logo stick out (.hover-bg clips by default) */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 0;
+    border: 1px solid #e4ebe8;  /* a visible edge at rest */
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.09);
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+#idi.idi--flotante .card::before,
+#idi.idi--flotante .card::after { border-radius: inherit; }
+#idi.idi--flotante .card > h3 { margin-top: .75rem; }
+#idi.idi--flotante .idi-card:hover .card { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12); }
+#idi.idi--flotante .idi-item-image {
+    order: -1;
+    width: 96px;
+    height: 96px;
+    margin: -48px 0 .5rem;
+    padding: 4px;
+    border: 4px solid transparent;
+    background:
+        linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+        conic-gradient(from 210deg, #2AD7A8, #CFFAEC, #1d8f70, #2AD7A8) border-box;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.13);  /* Anillo's gradient ring */
+}
+
+/* Lateral: logo on the left, title / text / link on the right, left-aligned */
+#idi.idi--lateral .card {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    column-gap: 1.25rem;
+    align-content: start;
+    text-align: left;
+    padding: 1.5rem;
+    border: 1px solid #e4ebe8;  /* a visible edge at rest */
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.08);
+}
+#idi.idi--lateral .card > * { grid-column: 2; margin: 0; }
+#idi.idi--lateral .idi-item-image {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 84px;
+    height: 84px;
+    padding: 3px;
+    border: 3px solid transparent;
+    background:
+        linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+        conic-gradient(from 210deg, #2AD7A8, #CFFAEC, #1d8f70, #2AD7A8) border-box;
+    box-shadow: 0 6px 16px rgba(29, 143, 112, 0.15);  /* Anillo's gradient ring */
+}
+#idi.idi--lateral .card > h3 { margin-bottom: .4rem; }
+#idi.idi--lateral .card > p { margin-bottom: .2rem; }
+
+/* Cuaderno: lab notebook. Faint graph-paper grid on the card, a mint margin line on the left */
+#idi.idi--cuaderno .card {
+    position: relative;
+    padding: 1.5rem 1.5rem 1.5rem 2.25rem;
+    border-radius: .6rem;
+    background-color: #FFFFFF;
+    background-image:
+        linear-gradient(rgba(42, 215, 168, 0.10) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(42, 215, 168, 0.10) 1px, transparent 1px);
+    background-size: 18px 18px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 26px rgba(0, 0, 0, 0.07);
+}
+#idi.idi--cuaderno .card::before {  /* margin line (overrides the .hover-bg photo layer) */
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 1.1rem;
+    width: 2px;
+    background: rgba(42, 215, 168, 0.45);
+    opacity: 1;
+}
+#idi.idi--cuaderno .card > h3 {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    letter-spacing: .06em;
+}
+#idi.idi--cuaderno .idi-item-image { border: none; box-shadow: none; background: transparent; }
+
+/* Laboratorio: research spec sheet. Mono kicker "PROYECTO 01" and a big left-aligned title, logo
+   as a small rounded square top-right, hairline card that turns mint on hover */
+#idi.idi--laboratorio #idi-grid { counter-reset: project; }
+#idi.idi--laboratorio .idi-card { counter-increment: project; }
+#idi.idi--laboratorio .card {
+    display: grid;
+    grid-template-columns: 1fr 64px;
+    column-gap: 1rem;
+    align-content: start;
+    text-align: left;
+    padding: 1.5rem;
+    border: 1px solid #e6ecea;
+    box-shadow: none;
+    transition: border-color .35s ease, box-shadow .35s ease;
+}
+/* no white .hover-bg veil (it faded the kicker on hover); only clickable projects
+   (link or sheet: .hover-shadow) react to hover */
+#idi.idi--laboratorio .card::after { display: none; }
+#idi.idi--laboratorio .idi-card:hover .card.hover-shadow { border-color: #9fe9d1; }
+#idi.idi--laboratorio .card::before {  /* kicker; a grid item, not the .hover-bg photo layer */
+    content: "PROYECTO " counter(project, decimal-leading-zero);
+    position: static;
+    opacity: 1;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    background: none;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: .7rem;
+    letter-spacing: .18em;
+    color: #1d8f70;
+}
+#idi.idi--laboratorio .card > h3 {
+    grid-column: 1;
+    grid-row: 2;
+    margin: .2rem 0 0;
+    font-size: 1.45rem;
+    letter-spacing: .02em;
+}
+#idi.idi--laboratorio .idi-item-image {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 64px;
+    height: 64px;
+    margin: 0;
+    border: none;
+    border-radius: 1rem;
+    box-shadow: none;
+}
+#idi.idi--laboratorio .card > p {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+#idi.idi--laboratorio .card > p:first-of-type {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #eef2f1;
+}
+#idi.idi--laboratorio .card > p:has(> span) { margin-top: 1rem; }
+
+/* Anillo: the logo inside a mint gradient ring; no card edges, a mint separator under the intro */
+#idi.idi--anillo .card { background: transparent; box-shadow: none; }
+/* no edges on hover either: neither the .hover-shadow shadow nor the .hover-bg white veil */
+#idi.idi--anillo .card.hover-shadow:hover { box-shadow: none !important; }
+#idi.idi--anillo .card::before,
+#idi.idi--anillo .card::after { display: none; }
+/* separator between the section intro and the projects */
+#idi.idi--anillo .container > div:first-child::after {
+    content: "";
+    display: block;
+    width: 140px;
+    height: 2px;
+    margin: 1.75rem auto .5rem;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(42, 215, 168, 0), #2AD7A8, rgba(42, 215, 168, 0));
+}
+#idi.idi--anillo .idi-item-image {
+    width: 96px;
+    height: 96px;
+    padding: 4px;
+    border: 4px solid transparent;
+    background:
+        linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+        conic-gradient(from 210deg, #2AD7A8, #CFFAEC, #1d8f70, #2AD7A8) border-box;
+    box-shadow: 0 6px 16px rgba(29, 143, 112, 0.15);
+}
+
+/* ===== Projects (#projects): card styles (projects--<style> on #projects; clasico = base rules) ===== */
+.project-source { display: none; }
+/* All styles but Clásico: the "(Ir al artículo)" line becomes a pill link (parentheses hidden) */
+#projects:not(.projects--clasico) .project-info > p:has(> span) { font-size: 0; margin: 1rem 0 0; }
+#projects:not(.projects--clasico) .project-info > p > span {
+    display: inline-block;
+    padding: .35rem .95rem;
+    border-radius: 999px;
+    background: #E5FAF4;
+    color: #1d8f70;
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color .3s ease, color .3s ease;
+}
+#projects:not(.projects--clasico) .project-info > p > span::after { content: " →"; }
+#projects:not(.projects--clasico) a:hover .project-info > p > span { background: #2AD7A8; color: #FFFFFF; }
+#projects:not(.projects--clasico) .card { height: 100%; }
+#projects:not(.projects--clasico) a.nolink { display: block; height: 100%; border-radius: 0; }
+
+/* Cristal: frosted glass over the section photo, white text (as in Services) */
+#projects.projects--cristal .card {
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform .35s ease, background-color .35s ease, border-color .35s ease;
+}
+#projects.projects--cristal a:hover .card { transform: translateY(-4px); background: rgba(255, 255, 255, 0.24); border-color: rgba(255, 255, 255, 0.55); }
+#projects.projects--cristal .project-info > p > span,
+#projects.projects--panel .project-info > p > span { background: rgba(255, 255, 255, 0.92); text-shadow: none; }
+
+/* Hitos: milestones on a line. A white line runs across above the cards, with a mint dot over
+   each one; white cards hang from it */
+#projects.projects--hitos .grid { position: relative; padding-top: 2.5rem; }
+#projects.projects--hitos .grid::before {
+    content: "";
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: 1rem;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.85) 12%, rgba(255, 255, 255, 0.85) 88%, rgba(255, 255, 255, 0));
+}
+#projects.projects--hitos .project-card { position: relative; }
+#projects.projects--hitos .project-card::before {  /* dot on the line */
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: calc(-1.5rem - 7px);
+    width: 14px;
+    height: 14px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: #2AD7A8;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.9), 0 0 14px rgba(42, 215, 168, 0.8);
+    z-index: 1;  /* over the stem */
+}
+#projects.projects--hitos .project-card::after {  /* stem from under the dot down to the card */
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: calc(-1.5rem + 7px + 4px);  /* dot centre + its radius + its white ring */
+    width: 2px;
+    height: calc(2.5rem - 11px);
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.85);
+}
+#projects.projects--hitos .card {
+    border-radius: 1rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+    transition: transform .35s ease;
+}
+#projects.projects--hitos a:hover .card { transform: translateY(-4px); }
+@media (max-width: 950px) {  /* cards wrap: the line only makes sense in one row */
+    #projects.projects--hitos .grid { padding-top: 0; }
+    #projects.projects--hitos .grid::before,
+    #projects.projects--hitos .project-card::before,
+    #projects.projects--hitos .project-card::after { display: none; }
+}
+
+/* Panel único: all the projects inside one frosted panel, split by soft light dividers */
+#projects.projects--panel .grid {
+    width: calc(100% - 2rem);  /* side margins on narrow screens */
+    max-width: 1200px;
+    border-radius: 1.25rem;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    overflow: hidden;
+}
+#projects.projects--panel .project-card { position: relative; padding: 0; }
+#projects.projects--panel .project-card + .project-card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 15%;
+    height: 70%;
+    width: 1px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+}
+#projects.projects--panel .card {
+    padding: 2rem 1.75rem;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    color: #FFFFFF;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: background-color .35s ease;
+}
+#projects.projects--panel a:hover .card { background: rgba(255, 255, 255, 0.1); }
+@media (max-width: 950px) {
+    #projects.projects--panel .project-card + .project-card::before {
+        left: 15%;
+        top: 0;
+        width: 70%;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0));
+    }
+}
+
+/* Cita: white editorial card; a big mint opening quote mark, left-aligned text */
+#projects.projects--cita .card {
+    position: relative;
+    padding: 2.75rem 1.75rem 1.75rem;
+    text-align: left;
+    border-radius: 1rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+#projects.projects--cita .card::before {
+    content: "\201C";
+    position: absolute;
+    left: 1.25rem;
+    top: -.35rem;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 5.5rem;
+    line-height: 1;
+    color: #2AD7A8;
+    opacity: .55;
+}
+#projects.projects--cita .project-info h3 { margin-top: 0; font-size: 1.25rem; }
+#projects.projects--cita .project-info p { color: #5a6066; }
+#projects.projects--cita a:hover .card { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2); }
+
+/* Prensa: news clipping. Source domain as a mono kicker over a hairline, then the headline */
+#projects.projects--prensa .card {
+    padding: 1.5rem 1.75rem 1.75rem;
+    text-align: left;
+    border-radius: .75rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+#projects.projects--prensa .project-source {
+    display: block;
+    padding-bottom: .6rem;
+    margin-bottom: .9rem;
+    border-bottom: 1px solid #e8eeec;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: .72rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #1d8f70;
+}
+#projects.projects--prensa .project-source::before { content: "● "; color: #2AD7A8; font-size: .6rem; vertical-align: middle; }
+#projects.projects--prensa .project-info h3 {  /* the page's own type, just a larger headline */
+    margin-top: 0;
+    font-size: 1.25rem;
+    line-height: 1.25;
+}
+#projects.projects--prensa a:hover .card { transform: translateY(-4px); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2); }
+
+/* ===== Contact (#contact): block styles (contact--<style> on #contact; clasico = base rules) ===== */
+#contact:not(.contact--clasico) > .container > a {
+    opacity: 1;
+    border-radius: 1.25rem;
+    transition: transform .35s ease, box-shadow .35s ease, background-color .35s ease;
+}
+
+/* Cristal: frosted white glass, rounded, the product photo softly visible through it */
+#contact.contact--cristal > .container > a {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+#contact.contact--cristal > .container > a:hover { background: rgba(255, 255, 255, 0.7); transform: translateY(-3px); }
+
+/* Floating icon family (.contact-floating): the envelope in a disc half out of the card's top edge */
+#contact.contact-floating > .container > a {
+    position: relative;
+    margin-top: 2.5rem;
+    padding-top: 3.25rem;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16);
+}
+#contact.contact-floating .icon {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    margin: 0;
+    width: 84px;
+    height: 84px;
+    padding-top: 22px;
+    transform: translate(-50%, -50%);
+    background: #FFFFFF;
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.45), 0 8px 22px rgba(0, 0, 0, 0.15);
+}
+#contact.contact-floating .icon i { font-size: 40px; }
+#contact.contact-floating > .container > a:hover { transform: translateY(-3px); box-shadow: 0 18px 46px rgba(0, 0, 0, 0.2); }
+
+/* Flotante cristal: the floating disc over a frosted glass card */
+#contact.contact--flotante-cristal > .container > a {
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+#contact.contact--flotante-cristal > .container > a:hover { background: rgba(255, 255, 255, 0.7); }
+
+/* ===== Airmail family (.contact-airmail): white card framed by diagonal mint / green stripes ===== */
+#contact.contact-airmail > .container > a {
+    --stripe-a: #2AD7A8;
+    --stripe-b: #1d8f70;
+    --stripe-w: 14px;
+    --paper: #FFFFFF;
+    position: relative;
+    padding: 1.75rem 4rem 2rem;
+    border-radius: .4rem;
+    background:
+        linear-gradient(var(--paper), var(--paper)) padding-box,
+        repeating-linear-gradient(-45deg,
+            var(--stripe-a) 0 var(--stripe-w), #FFFFFF var(--stripe-w) calc(var(--stripe-w) * 2),
+            var(--stripe-b) calc(var(--stripe-w) * 2) calc(var(--stripe-w) * 3), #FFFFFF calc(var(--stripe-w) * 3) calc(var(--stripe-w) * 4)) border-box;
+    border: 9px solid transparent;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.16);
+}
+#contact.contact-airmail > .container > a:hover { transform: translateY(-3px) rotate(-.4deg); }
+#contact.contact-airmail .contact-content { position: relative; z-index: 1; }
+
+/* Stamp (sello, matasellos): the envelope icon becomes a postage stamp in the top-right corner,
+   with a perforated white edge, slightly tilted */
+#contact.contact--correo-sello > .container > a,
+#contact.contact--correo-matasellos > .container > a { padding: 2.25rem 7.5rem 2rem 5rem; }
+#contact.contact--correo-sello .icon,
+#contact.contact--correo-matasellos .icon {
+    position: absolute;
+    top: 1rem;
+    right: 1.25rem;
+    width: 66px;
+    height: 78px;
+    margin: 0;
+    padding-top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0;
+    border: 5px dotted #FFFFFF;
+    background: linear-gradient(160deg, #E5FAF4, #c9f2e4);
+    box-shadow: 0 0 0 1px #d6efe6, 0 3px 8px rgba(0, 0, 0, 0.12);
+    transform: rotate(4deg);
+}
+#contact.contact--correo-sello .icon i,
+#contact.contact--correo-matasellos .icon i { font-size: 32px; }
+
+/* Matasellos: plus a round postmark stamped over the stamp's corner */
+#contact.contact--correo-matasellos > .container > a::after {
+    content: "LOGROÑO";
+    position: absolute;
+    top: 2.6rem;
+    right: 3.9rem;
+    width: 74px;
+    height: 74px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 2px solid rgba(29, 143, 112, 0.55);
+    box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0), inset 0 0 0 6px rgba(29, 143, 112, 0.35);
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: .62rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    color: rgba(29, 143, 112, 0.7);
+    transform: rotate(-14deg);
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Sobre con solapa: the envelope's closed flap drawn as a soft mint triangle at the top */
+#contact.contact--correo-solapa > .container > a::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 58%;
+    background: linear-gradient(to bottom, #EAF9F4, #F8FDFB);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    filter: drop-shadow(0 2px 0 #d8efe7);
+    pointer-events: none;
+}
+#contact.contact--correo-solapa .icon { position: relative; z-index: 1; background: #FFFFFF; box-shadow: 0 4px 12px rgba(29, 143, 112, 0.15); }
+
+/* ===== Footer (#footer): styles (footer--<style> on #footer; clasico = base rules) ===== */
+/* All styles but Clásico: no underline under each logo, a smaller copyright line */
+#footer:not(.footer--clasico) .footer-row { border-bottom: none; }
+#footer:not(.footer--clasico) .footer-copy { font-size: .9rem; font-weight: normal; opacity: .75; }
+#footer:not(.footer--clasico) .footer-colab {
+    font-size: .72rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    opacity: .6;
+}
+
+/* Feature acento: a mint gradient line on top of the footer, logos split by light dividers */
+#footer.footer-f-acento { position: relative; }
+#footer.footer-f-acento::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 3px;
+    background: linear-gradient(90deg, rgba(42, 215, 168, 0), #2AD7A8 30%, #1d8f70 70%, rgba(42, 215, 168, 0));
+}
+#footer.footer-f-acento .footer-rule { display: none; }
+#footer.footer-f-acento .footer-list { gap: 0; }
+#footer.footer-f-acento .footer-row { padding: .25rem 2rem; }
+#footer.footer-f-acento .footer-row + .footer-row { border-left: 1px solid #e3e9e7; }
+#footer.footer-f-acento .footer-logo { margin: 0; }
+@media (max-width: 750px) {
+    #footer.footer-f-acento .footer-row + .footer-row { border-left: none; }
+}
+
+/* Feature rotulo: "Con la colaboración de" set between two fine fading lines (no rule) */
+#footer.footer-f-rotulo .footer-rule { display: none; }
+#footer.footer-f-rotulo .footer-colab {
+    --rule: rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: min(640px, 90%);
+    margin: 1.5rem auto 1.25rem;
+}
+#footer.footer-f-rotulo .footer-colab::before,
+#footer.footer-f-rotulo .footer-colab::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+}
+#footer.footer-f-rotulo .footer-colab::before { background: linear-gradient(90deg, rgba(0, 0, 0, 0), var(--rule)); }
+#footer.footer-f-rotulo .footer-colab::after { background: linear-gradient(90deg, var(--rule), rgba(0, 0, 0, 0)); }
+#footer.footer-f-rotulo:not(.footer-f-acento) .footer-list { gap: 2.5rem; }
+#footer.footer-f-rotulo .footer-logo { margin: 0; }
+
+/* Feature inferior: a mint gradient line along the bottom edge */
+#footer.footer-f-inferior { position: relative; }
+#footer.footer-f-inferior::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, rgba(42, 215, 168, 0), #1d8f70 30%, #2AD7A8 70%, rgba(42, 215, 168, 0));
+}
+#footer.footer-f-inferior .container { padding-bottom: 1.5rem; }
+
+/* Feature puntos: a small mint dot between collaborator logos instead of a line */
+#footer.footer-f-puntos .footer-list { gap: 0; }
+#footer.footer-f-puntos .footer-row { position: relative; padding: .25rem 2rem; }
+#footer.footer-f-puntos .footer-row + .footer-row { border-left: none; }
+#footer.footer-f-puntos .footer-row + .footer-row::before {
+    content: "";
+    position: absolute;
+    left: -3px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #2AD7A8;
+    transform: translateY(-50%);
+}
+@media (max-width: 750px) {
+    #footer.footer-f-puntos .footer-row + .footer-row::before { display: none; }
+}
+
+/* Feature copyabajo: the copyright moves to the end, small, under a fine full-width rule */
+#footer.footer-f-copyabajo .footer-copy {
+    order: 10;
+    width: min(900px, 100%);
+    margin: 1.75rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid #edf1f0;
+    font-size: .8rem;
+}
+
+/* ===== Menu (#menu): bar styles (menu--<style> on #menu; clasico = base rules) ===== */
+/* All styles but Clásico: full-strength text (no faded list), the "-" row as a thin divider */
+#menu:not(.menu--clasico) .menu-list { opacity: 1; color: #3b434a; align-items: center; }
+#menu:not(.menu--clasico) .menu-list li.menu-sep a {
+    display: block;
+    width: 1px;
+    height: 1.1rem;
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.18);
+    box-shadow: none;
+    pointer-events: none;
+}
+#menu:not(.menu--clasico) .menu-list li.menu-sep a::after { display: none; }
+@media (max-width: 1200px) {
+    #menu:not(.menu--clasico) .menu-list { align-items: flex-end; }
+    #menu:not(.menu--clasico) .menu-list li.menu-sep a { width: 2.5rem; height: 1px; }
+}
+#menu:not(.menu--clasico) .menu-list li a { transition: color .3s ease, background-color .3s ease, box-shadow .3s ease; }
+@media (hover: hover) {
+    #menu:not(.menu--clasico) .menu-list li a:not(.just-clicked):hover { color: #1d8f70; }
+}
+
+/* Feature cristal: the bar is frosted glass over the page, soft shadow instead of the grey border */
+#menu.menu-f-cristal {
+    background: rgba(255, 255, 255, 0.72);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+}
+#menu.menu-f-cristal.show { background: rgba(255, 255, 255, 0.95); }
+#menu.menu-f-cristal .menu-list li.active a { color: #1d8f70; }
+
+/* Feature borde: an even mint bottom border across the whole width */
+#menu.menu-f-borde { border-bottom: 2px solid #2AD7A8; }
+#menu.menu-f-borde .menu-list li.active a { color: #1d8f70; }
+
+/* Feature isla (used by Isla cristal): links inside a light grey capsule, the active one on a white
+   pill (segmented control); wide screens only, the hamburger list stays plain */
+@media (min-width: 1201px) {
+    #menu.menu-f-isla .menu-list {
+        gap: .15rem;
+        margin: .55rem 1rem .55rem 0;
+        padding: .3rem;
+        border-radius: 999px;
+        background: rgba(59, 67, 74, 0.07);
+    }
+    #menu.menu-f-isla .menu-list li a {
+        display: inline-block;
+        padding: .4rem .95rem;
+        border-radius: 999px;
+        box-shadow: none;
+    }
+    #menu.menu-f-isla .menu-list li.active a {
+        background: #FFFFFF;
+        color: #1d8f70;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    #menu.menu-f-isla .menu-list li.menu-sep a { background: rgba(0, 0, 0, 0.15); margin: 0 .4rem; }
+}
+
+/* Feature encoge: a taller bar with a bigger logo at the top of the page; it shrinks once you scroll */
+#menu.menu-f-encoge .menu-list { transition: margin .35s ease, opacity .5s; }
+#menu.menu-f-encoge .logo img { transition: max-height .35s ease, top .35s ease; }
+@media (min-width: 1201px) {
+    #menu.menu-f-encoge:not(.is-scrolled) .menu-list { margin-block: 1.6rem; }
+    #menu.menu-f-encoge:not(.is-scrolled) .logo img { max-height: 2.9rem; top: 1rem; }
+    #menu.menu-f-encoge:not(.is-scrolled) { box-shadow: none; }
+}
+
+/* Feature ventana (with isla + encoge): the bar stays white, but the link capsule is a window
+   onto the page, blurred and whitened. The blur is the whole bar's backdrop-filter (a plain
+   rectangle, which renders cleanly); ::before paints the opaque white bar with a capsule-shaped
+   hole (--menu-hole from JS) and ::after the white tint inside the hole (--hole-* from JS).
+   Under 1200px (hamburger) it is a plain white bar. */
+@media (min-width: 1201px) {
+    #menu.menu-f-ventana {
+        background: rgba(255, 255, 255, 0.01);  /* fully transparent would skip the backdrop blur */
+        border-bottom: none;
+        backdrop-filter: blur(18px) saturate(1.2);
+        -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    }
+    #menu.menu-f-ventana::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: #FFFFFF;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+        clip-path: var(--menu-hole, none);
+        pointer-events: none;
+    }
+    #menu.menu-f-ventana::after {
+        content: "";
+        position: absolute;
+        left: var(--hole-x, 0);
+        top: var(--hole-y, 0);
+        width: var(--hole-w, 0);
+        height: var(--hole-h, 0);
+        z-index: -1;
+        border-radius: 999px;
+        background: rgba(236, 239, 238, 0.82);  /* light grey veil, like the capsule at the top */
+        pointer-events: none;
+    }
+    #menu.menu-f-ventana .menu-list { transition: margin .35s ease; }
+    #menu.menu-f-ventana:not(.is-scrolled) .menu-list { background: #F3F5F4; }  /* lighter than Isla's grey */
+    #menu.menu-f-ventana.is-scrolled .menu-list { background: transparent; }
 }
 
 /* ===== Prototype tools (prototype.js): 🛠️ button + menu, bottom-left ===== */
