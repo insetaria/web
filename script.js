@@ -262,8 +262,9 @@ function mountMenuWindow(menu, enabled) {
     update();
 }
 
-// Hero: low full-width banner. Title (h1) on the left; subtitle (h2) and text lines (h3) on the
-// right, after an accent divider. Cross-fades the Fondo images (one per line).
+// Hero. Prototype: low full-width banner, title (h1) on the left; subtitle (h2) and text lines (h3)
+// on the right, after an accent divider. Elsewhere (prod): the full-screen original (hero--clasico)
+// until the banner is released. Both cross-fade the Fondo images (one per line).
 const HERO_INTERVAL_DEFAULT = 5;
 const HERO_FIRST_DELAY = 1;  // seconds before the first change after load (then every interval)
 let heroSlideshowTimer = null;
@@ -284,6 +285,25 @@ function renderHero(section) {
 
     const lines = splitLines(section.text);
     const hasSubtitle = section.subtitle && section.subtitle !== "--";
+    // prototype.js (prototype only) defines mountVariantSwitcher
+    const isPrototype = typeof window.mountVariantSwitcher === "function";
+    heroSection.className = isPrototype ? "hero-banner" : "hero--clasico";
+    if (!isPrototype) {
+        heroSection.innerHTML = `
+        ${images.map((img, i) => `<div class="hero-bg${i === 0 ? " is-active" : ""}" style="background-image: url('${resolveAsset(img)}')"></div>`).join("")}
+        <div class="container">
+            <a class="nolink" ${section.link ? `onclick="smoothScroll('${section.link}')"` : ''}>
+                <h1>${section.title}</h1>
+                <h2>${section.subtitle}</h2>
+                ${lines.map(line => `<h3>${line}</h3>`).join('')}
+            </a>
+        </div>
+    `;
+        if (section.font) heroSection.style.color = section.font;
+        if (!document.getElementById('hero')) document.body.append(heroSection);
+        startHeroSlideshow(heroSection);
+        return;
+    }
     heroSection.innerHTML = `
         ${images.map((img, i) => `<div class="hero-bg${i === 0 ? " is-active" : ""}" style="background-image: url('${resolveAsset(img)}')"></div>`).join("")}
         <div class="container">
