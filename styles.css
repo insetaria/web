@@ -361,80 +361,31 @@ a.nolink {
     .crops-arrow-prev { left: 4px; }
     .crops-arrow-next { right: 4px; }
 }
+/* Prototype only (.crops-3, script.js): 3 crops at most, then 2 (≤1100px) and 1 (≤800px) */
+#where.crops-3 .crops-content { --visible: 3; }
+@media (max-width: 1100px) {
+    #where.crops-3 .crops-content { --visible: 2; }
+}
+@media (max-width: 800px) {
+    #where.crops-3 .crops-content { --visible: 1; }
+}
+/* Prototype only: italics in a crop's text (e.g. scientific names, <i>…</i> in the Sheet) at 75%
+   size; icons (<i class="icofont-…">) excluded */
+#where.crops-3 .crop-entry :is(i, em):not([class]) { font-size: 75%; }
 
 /* ===== Cultivos: carousel visual styles (crops--<style> on #where; clasico = base rules) ===== */
 .crop-media { width: 100%; display: flex; justify-content: center; }
 .crop-pests { list-style: none; margin: 0; padding: 0; }
 
-/* ===== Cultivos: pest list looks (lista--<look> on #where; set when the text is a "- " list) ===== */
+/* ===== Cultivos: pest list (lista--checks on #where, prototype only; set when the text is a "- " list) ===== */
 /* The list is as wide as its longest line and centred in the crop; lines stay left-aligned */
-#where .crop-pests { align-self: center; width: fit-content; max-width: 100%; text-align: left; counter-reset: pest; }
-#where .crop-pests li { position: relative; counter-increment: pest; }
+#where .crop-pests { align-self: center; width: fit-content; max-width: 100%; text-align: left; }
+#where .crop-pests li { position: relative; }
 #where .crop-pests li::before { position: absolute; color: #2AD7A8; font-weight: 700; }
 
 /* Checks: ✓ with dashed lines between pests */
 #where.lista--checks .crop-pests li { padding: .3rem 0 .3rem 1.6rem; border-top: 1px dashed #e6e6e6; }
 #where.lista--checks .crop-pests li::before { content: "✓"; left: .2rem; }
-
-/* Puntos: small green dots, airy, no lines */
-#where.lista--puntos .crop-pests li { padding: .25rem 0 .25rem 1.1rem; }
-#where.lista--puntos .crop-pests li::before {
-    content: "";
-    top: 50%;
-    left: .2rem;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #2AD7A8;
-    transform: translateY(-50%);
-}
-
-/* Flecha: "›" marker with fine solid lines */
-#where.lista--flecha .crop-pests li { padding: .3rem 0 .3rem 1.2rem; border-top: 1px solid #e9e9e9; }
-#where.lista--flecha .crop-pests li:first-child { border-top: none; }
-#where.lista--flecha .crop-pests li::before { content: "›"; left: .25rem; font-size: 1.15rem; line-height: 1.15; }
-
-/* Guion: a short green dash, light and editorial */
-#where.lista--guion .crop-pests li { padding: .2rem 0 .2rem 1.4rem; }
-#where.lista--guion .crop-pests li::before {
-    content: "";
-    top: 50%;
-    left: 0;
-    width: .8rem;
-    height: 2px;
-    border-radius: 2px;
-    background: #2AD7A8;
-}
-
-/* Numerada: numbers in small mint circles */
-#where.lista--numerada .crop-pests li { padding: .3rem 0 .3rem 1.9rem; }
-#where.lista--numerada .crop-pests li::before {
-    content: counter(pest);
-    top: 50%;
-    left: 0;
-    width: 1.35rem;
-    height: 1.35rem;
-    border-radius: 50%;
-    background: #E5FAF4;
-    color: #1d8f70;
-    font-size: .75rem;
-    line-height: 1.35rem;
-    text-align: center;
-    transform: translateY(-50%);
-}
-
-/* Etiquetas: pills, centred and wrapping */
-#where.lista--chips .crop-pests { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; width: 100%; }
-#where.lista--chips .crop-pests li {
-    padding: .2rem .65rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.85);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-    color: #1d8f70;
-    font-size: .85rem;
-    font-weight: 500;
-}
-#where.lista--chips .crop-pests li::before { content: none; }
 
 /* Degradado: each crop on a soft panel fading into white at the bottom, no separators */
 .crops--degradado .crop-entry::before,
@@ -476,7 +427,7 @@ a.nolink {
 .crops--luminoso .crop-entry img.crop-image { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.12)); }
 .crops--luminoso .crop-entry.hoverable:hover img.crop-image { filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.18)); }
 
-/* ===== Cultivos: arrow looks (arrows--<look> on #where; cuadrada = base .crops-arrow) ===== */
+/* ===== Cultivos: arrows (cuadrada = base .crops-arrow, prod; redonda = arrows--redonda, prototype) ===== */
 /* Side gutters so the arrows never sit over the crops (all but square arrows over Clásico) */
 #where.arrows-gutter .crops-carousel.has-arrows.is-active { padding-inline: 56px; box-sizing: border-box; }
 #where.arrows-gutter .crops-arrow-prev { left: 0; }
@@ -492,43 +443,16 @@ a.nolink {
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
 }
-/* Contorno: green ring that fills on hover */
-#where.arrows--contorno .crops-arrow {
-    background: transparent;
-    border: 1.5px solid #2AD7A8;
-    box-shadow: none;
-    color: #1d8f70;
-}
-/* Sólida: solid green with a white icon */
-#where.arrows--solida .crops-arrow {
-    background: #2AD7A8;
-    box-shadow: 0 4px 12px rgba(42, 215, 168, 0.35);
-    color: #FFFFFF;
-}
-/* Solo icono: a large green chevron, no button shape */
-#where.arrows--chevron .crops-arrow {
-    background: transparent;
-    box-shadow: none;
-    color: #1d8f70;
-    font-size: 28px;
-    transition: color .3s ease, transform .3s ease;
-}
 @media (hover: hover) {
     #where.arrows--redonda .crops-arrow:hover {
         background: #FFFFFF;
         color: #2AD7A8;
         box-shadow: 0 8px 20px rgba(30, 40, 50, 0.16);
     }
-    #where.arrows--contorno .crops-arrow:hover { background: #2AD7A8; color: #FFFFFF; }
-    #where.arrows--solida .crops-arrow:hover { background: #1d8f70; color: #FFFFFF; }
-    #where.arrows--chevron .crops-arrow:hover { background: transparent; color: #2AD7A8; }
-    #where.arrows--chevron .crops-arrow-prev:hover { transform: translate(-3px, -50%); }
-    #where.arrows--chevron .crops-arrow-next:hover { transform: translate(3px, -50%); }
 }
 @media (max-width: 650px) {
     #where.arrows-gutter .crops-carousel.has-arrows.is-active { padding-inline: 46px; }
     #where:not(.arrows--cuadrada) .crops-arrow { width: 38px; height: 38px; font-size: 16px; }
-    #where.arrows--chevron .crops-arrow { font-size: 24px; }
 }
 
 /* ============================================================
@@ -1962,11 +1886,14 @@ h2.text-shadow {
         width: 33%;
     }
 }
+/* Prototype only (.portfolio-4, script.js): 4 per row, then 2 (≤950px) and 1 (≤750px) as below */
+#portfolio.portfolio-4 .predator-card { width: 25%; }
 @media (max-width: 950px) {
     .methodology-entry {
         width: 50%;
     }
-    .predator-card{
+    .predator-card,
+    #portfolio.portfolio-4 .predator-card{
         width: 50%;
     }
     .project-card{
@@ -1994,7 +1921,8 @@ h2.text-shadow {
     .service-card{
         width: 100%;
     }
-    .predator-card{
+    .predator-card,
+    #portfolio.portfolio-4 .predator-card{
         width: 100%;
     }
     .project-card{
@@ -2068,18 +1996,16 @@ h2.text-shadow {
 }
 .topics-icon { font-size: 1.6rem; color: #2AD7A8; }
 .topics-title { font-weight: 600; }
-.topics-summary { display: none; font-size: .9rem; opacity: .75; }
-/* Summary repeated as a highlighted lead in the panel where the trigger does not show it */
+.topics-summary { font-size: .9rem; opacity: .75; }
+/* Accordion panel: the summary as a highlighted green lead */
 .topics-lead {
     font-size: 1.1rem;
     font-weight: 500;
     color: #1d8f70;
     border-left: 3px solid #2AD7A8;
     padding-left: .75rem;
-    margin-bottom: 1rem;
+    margin: 0;
 }
-.topics--tarjetas .topics-lead,
-.topics--acordeon .topics-lead { display: none; }
 .topics-panel {
     text-align: left;
     animation: topics-in .35s ease;
@@ -2090,7 +2016,6 @@ h2.text-shadow {
     gap: 2rem;
     align-items: start;
 }
-.topics-panel h3 { font-size: 140%; margin-top: 0; }
 .topics-panel p { line-height: 1.6; }
 .topics-image { width: 100%; border-radius: .75rem; object-fit: cover; aspect-ratio: 4 / 3; }
 @keyframes topics-in {
@@ -2099,7 +2024,8 @@ h2.text-shadow {
 }
 
 /* Tarjetas */
-/* JS shows the cards only while all fit in one row (min 200px each, 1rem gap: TOPICS_CARD_* in script.js) */
+/* JS shows the cards only while all fit in one row (min 200px each, 1rem gap: TOPICS_CARD_* in script.js).
+   Static: icon, title and summary, not clickable. */
 .topics-cards {
     display: grid;
     grid-template-columns: repeat(var(--topics-count), 1fr);
@@ -2115,19 +2041,8 @@ h2.text-shadow {
     border-radius: .75rem;
     background: #FFFFFF;
     box-shadow: 0 1px 8px rgba(0, 0, 0, 0.08);
-    transition: transform .2s, box-shadow .3s;
 }
 .topics-card .topics-icon { font-size: 2.4rem; }
-.topics-card .topics-summary { display: block; }
-.topics-card.is-active { box-shadow: 0 0 0 2px #2AD7A8, 0 4px 14px rgba(0, 0, 0, 0.1); }
-@media (hover: hover) {
-    .topics-card:hover { transform: translateY(-3px); }
-}
-.topics--tarjetas .topics-panel {
-    padding: 1.5rem 2rem;
-    border-radius: .75rem;
-    background: #f7f7f7;
-}
 
 /* Acordeón */
 .topics-accordion { max-width: 900px; margin: 0 auto; text-align: left; }
@@ -2142,7 +2057,6 @@ h2.text-shadow {
     font-size: 115%;
 }
 .topics-accordion-head .topics-title { flex: 1; }
-.topics-accordion-head .topics-summary { display: inline; text-align: right; }
 .topics-accordion-head::after {
     content: "+";
     font-size: 1.4rem;
@@ -2151,7 +2065,6 @@ h2.text-shadow {
 }
 .topics-accordion-head.is-active::after { transform: rotate(45deg); }
 .topics--acordeon .topics-panel { padding: 0 .25rem 1.25rem 2.4rem; }
-.topics--acordeon .topics-panel h3 { display: none; }
 
 /* Selector de diseño por sección (solo prototipo, prototype.js) */
 .variant-switcher {
@@ -2185,9 +2098,6 @@ h2.text-shadow {
 
 @media (max-width: 750px) {
     .topics-panel.has-image { grid-template-columns: 1fr; }
-    .topics--tarjetas .topics-panel { padding: 1.25rem; }
-    .topics-accordion-head .topics-summary { display: none; }
-    .topics--acordeon .topics-lead { display: block; }
     .topics--acordeon .topics-panel { padding-left: .25rem; }
 }
 
@@ -2222,102 +2132,49 @@ h2.text-shadow {
 /* Content above the layers and the ::before overlay */
 #hero > .container { position: relative; }
 
-/* ===== Hero (prototype only): low full-width banner, title | accent divider | subtitle + text ===== */
+/* ===== Hero (prototype only): low full-width banner; h1 + h2 (same size), horizontal accent divider, h3 ===== */
 #hero.hero-banner .nolink { display: block; width: 100%; cursor: pointer; }
 .hero-content {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 2rem;
+    text-align: center;
     max-width: 1200px;
     margin: 0 auto;
     padding-inline: 1.5rem;
 }
-#hero .hero-title {
-    font-size: clamp(26px, 3.6vw, 46px);  /* max size: fitHeroTitle shrinks it to fit one line */
+/* Same max size for both: fitHeroTitle shrinks them together to fit one line each */
+#hero .hero-title,
+#hero .hero-sub {
+    font-size: clamp(26px, 3.6vw, 46px);
     font-weight: 600;
+    line-height: 1.2;
     margin: 0;
-    min-width: 0;  /* lets the flex item shrink so JS can measure the overflow */
+    max-width: 100%;
+    min-width: 0;  /* lets JS measure the overflow */
 }
 /* One line while fitHeroTitle shrinks the font (removed if it still overflows at the minimum) */
-#hero .hero-title.is-fitting { white-space: nowrap; }
-#hero .hero-side {
-    flex-shrink: 0;
-    max-width: 45%;
-    text-align: left;
-    padding-left: 2rem;
-    border-left: 3px solid #2AD7A8;
-}
-#hero .hero-sub {
-    font-size: clamp(18px, 2vw, 28px);
-    font-weight: 600;
-    margin: 0;
+#hero .hero-title.is-fitting,
+#hero .hero-sub.is-fitting { white-space: nowrap; }
+#hero .hero-divider {
+    display: block;
+    width: min(160px, 40%);
+    height: 3px;
+    margin: .9rem auto .7rem;
+    background: #2AD7A8;
 }
 #hero .hero-text {
     font-size: clamp(15px, 1.6vw, 22px);
     font-weight: bold;
-    margin: .35rem 0 0;
+    margin: 0;
 }
 @media (max-width: 750px) {
     #hero { padding: 4.5rem 0; }
-    .hero-content { flex-direction: column; gap: .5rem; text-align: center; }
-    #hero .hero-title { max-width: 100%; }
-    #hero .hero-side {
-        max-width: none;
-        text-align: center;
-        border-left: none;
-        padding-left: 0;
-        border-top: 3px solid #2AD7A8;
-        padding-top: .5rem;
-    }
 }
 
-/* ===== About (#about): methodology step styles (about--<style> on #about; clasico = base rules) ===== */
+/* ===== About (#about): methodology steps. clasico = base rules (prod until release);
+   progreso = final style, always on in the prototype (ABOUT_FINAL_VARIANT in script.js) ===== */
 .methodology-icon-wrap { position: relative; display: inline-block; }
-.methodology-step { display: none; }
-
-/* Suave: mint circles with a green icon, no shadow; thin green chevrons */
-#about.about--suave .methodology-entry i {
-    background: #E5FAF4;
-    box-shadow: none;
-    color: #1d8f70;
-}
-#about.about--suave .methodology-content > div::after { border-color: #2AD7A8; }
-
-/* Línea de tiempo: one line joins the circles (4 in a row); numbers under the icons */
-#about.about--linea .methodology-entry i {
-    position: relative;
-    z-index: 1;
-    background: #FFFFFF;
-    box-shadow: 0 0 0 3px #2AD7A8, 0 6px 16px rgba(0, 0, 0, 0.08);
-    color: #1d8f70;
-}
-#about.about--linea .methodology-step {
-    display: block;
-    margin: .75rem auto 0;
-    font-size: .8rem;
-    font-weight: 700;
-    letter-spacing: .12em;
-    color: #2AD7A8;
-}
-#about.about--linea .methodology-step::before { content: "PASO "; }
-@media (min-width: 951px) {
-    #about.about--linea .methodology-content > div::after { content: none; }
-    #about.about--linea .methodology-entry::before {
-        content: "";
-        position: absolute;
-        top: calc(1rem + 20px + 75px - 1px);  /* entry padding + icon margin + half the circle */
-        left: 0;
-        right: 0;
-        height: 2px;
-        background: #cfeee5;
-    }
-    #about.about--linea .methodology-entry:first-child::before { left: 50%; }
-    #about.about--linea .methodology-entry:last-child::before { right: 50%; }
-}
-@media (max-width: 950px) {
-    #about.about--linea .methodology-content > div::after { border-color: #2AD7A8; }
-}
 
 /* Progreso: white circle inside a green ring filled up to the step (1/4, 2/4… of the turn).
    The ring loads from empty when the section scrolls into view (.is-inview, set once from JS),
@@ -2334,8 +2191,9 @@ h2.text-shadow {
 }
 #about.about--progreso .methodology-entry i {
     --ring: 0deg;
+    --ring-in: 91%;  /* where the ring starts, as a share of the radius: lower = thicker ring */
     background:
-        radial-gradient(closest-side, #FFFFFF 91%, transparent 92%),
+        radial-gradient(closest-side, #FFFFFF var(--ring-in), transparent calc(var(--ring-in) + 1%)),
         conic-gradient(#2AD7A8 var(--ring), #E3EFEB 0);
     box-shadow: 0 0 14px rgba(0, 0, 0, 0.06);
     color: #1d8f70;
@@ -2354,9 +2212,9 @@ h2.text-shadow {
     inset: 0;
     border-radius: 50%;
     background: repeating-conic-gradient(from var(--glint), rgba(255, 255, 255, 0.4) 0deg 6deg, transparent 7deg 13deg, rgba(255, 255, 255, 0.4) 14deg);
-    -webkit-mask: radial-gradient(closest-side, transparent 91%, #000 92%), conic-gradient(#000 var(--ring), transparent 0);
+    -webkit-mask: radial-gradient(closest-side, transparent var(--ring-in), #000 calc(var(--ring-in) + 1%)), conic-gradient(#000 var(--ring), transparent 0);
     -webkit-mask-composite: source-in;
-    mask: radial-gradient(closest-side, transparent 91%, #000 92%), conic-gradient(#000 var(--ring), transparent 0);
+    mask: radial-gradient(closest-side, transparent var(--ring-in), #000 calc(var(--ring-in) + 1%)), conic-gradient(#000 var(--ring), transparent 0);
     mask-composite: intersect;
     pointer-events: none;
 }
@@ -2369,82 +2227,36 @@ h2.text-shadow {
     to { --glint: 14deg; }
 }
 #about.about--progreso .methodology-content > div::after { border-color: #2AD7A8; }
-
-/* Agua: the glossy Burbuja drop whose outline wobbles, like a floating bubble. Only the
-   bubble moves: it is the ::after layer behind the icon, the icon itself stays still. Three
-   independent loops with unrelated lengths (outline, squash, tilt), each also a bit different
-   per step, so the combined motion never visibly repeats. */
-#about.about--agua .methodology-entry i {
-    position: relative;
-    z-index: 0;
-    background: none;
-    box-shadow: none;
-    color: #1d8f70;
+/* Below 4 in a row (≤950px; never 2 per row): one row per step like the topics accordion rows
+   (not expandable): small ring on the left, text on the right, thin lines between rows, no
+   chevrons. The ring animation is the same. */
+@media (max-width: 950px) {
+    #about.about--progreso .methodology-content { max-width: 900px; margin: 1rem auto 0; box-sizing: border-box; }
+    #about.about--progreso .methodology-entry {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: .85rem .25rem;
+        text-align: left;
+        border-bottom: 1px solid #e6e6e6;
+    }
+    #about.about--progreso .methodology-entry:last-child { border-bottom: none; }
+    #about.about--progreso .methodology-content > div::after { content: none; }
+    #about.about--progreso .methodology-icon-wrap { flex-shrink: 0; }
+    #about.about--progreso .methodology-entry i {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 64px;
+        height: 64px;
+        padding: 0;
+        margin: 0;
+        font-size: 1.9rem;
+        --ring-in: 84%;  /* thicker ring on the small icon (~5px instead of ~3px) */
+    }
+    #about.about--progreso .methodology-entry h3 { margin: 0; font-size: 100%; }
 }
-#about.about--agua .methodology-entry i::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 22%),
-        radial-gradient(circle at 50% 45%, #F4FDFA 0%, #D3F4E9 70%, #B9EBDB 100%);
-    box-shadow:
-        inset 0 -8px 18px rgba(29, 143, 112, 0.18),
-        0 8px 18px rgba(29, 143, 112, 0.12);
-    border-radius: 60% 40% 55% 45% / 45% 60% 40% 55%;
-    animation:
-        about-blob calc(8s + var(--step) * 1s) ease-in-out infinite,
-        about-squash calc(4.7s + var(--step) * 0.7s) ease-in-out infinite,
-        about-tilt calc(11.5s - var(--step) * 0.9s) ease-in-out infinite;
-    animation-delay: calc(var(--step) * -2s), calc(var(--step) * -1.2s), calc(var(--step) * -3.1s);
-}
-@keyframes about-blob {
-    0%, 100% { border-radius: 60% 40% 55% 45% / 45% 60% 40% 55%; }
-    14% { border-radius: 43% 57% 64% 36% / 58% 38% 62% 42%; }
-    31% { border-radius: 55% 45% 38% 62% / 40% 63% 47% 53%; }
-    47% { border-radius: 38% 62% 52% 48% / 62% 45% 55% 38%; }
-    63% { border-radius: 64% 36% 44% 56% / 50% 40% 36% 64%; }
-    82% { border-radius: 47% 53% 60% 40% / 37% 58% 52% 48%; }
-}
-@keyframes about-squash {
-    0%, 100% { scale: 1 1; }
-    22% { scale: 1.05 0.96; }
-    41% { scale: 0.98 1.03; }
-    58% { scale: 1.03 0.99; }
-    79% { scale: 0.96 1.05; }
-}
-@keyframes about-tilt {
-    0%, 100% { rotate: 0deg; }
-    30% { rotate: 6deg; }
-    65% { rotate: -5deg; }
-}
-#about.about--agua .methodology-content > div::after { border-color: #2AD7A8; }
-
-/* Burbuja: glossy water-drop circle; mint body, bright highlight top-left, soft inner shade */
-#about.about--burbuja .methodology-entry i {
-    background:
-        radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 22%),
-        radial-gradient(circle at 50% 45%, #F4FDFA 0%, #D3F4E9 70%, #B9EBDB 100%);
-    box-shadow:
-        inset 0 -8px 18px rgba(29, 143, 112, 0.18),
-        0 8px 18px rgba(29, 143, 112, 0.12);
-    color: #1d8f70;
-    transition: transform .35s ease;
-}
-@media (hover: hover) {
-    #about.about--burbuja .methodology-entry:hover i { transform: translateY(-4px); }
-}
-#about.about--burbuja .methodology-content > div::after { border-color: #2AD7A8; }
-
-/* Hoja: leaf-shaped mint badge (one sharp corner) with a green icon; green chevrons */
-#about.about--hoja .methodology-entry i {
-    background: linear-gradient(145deg, #EFFCF8, #D9F6EC);
-    box-shadow: none;
-    border-radius: 50% 0 50% 0;
-    color: #1d8f70;
-}
-#about.about--hoja .methodology-content > div::after { border-color: #2AD7A8; }
 
 /* ===== Services (#services): card styles (services--<style> on #services; clasico = base rules) ===== */
 /* Cristal: frosted glass cards over the section photo, white text; the hover photo gets a dark veil */

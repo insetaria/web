@@ -130,7 +130,8 @@ async function loadDataSheet() {
 // invalid value, or one of another type, falls back to the default (with a console warning).
 const CONFIG_DEFAULTS = {
     carrousel_arrows: false,
-    // Visual style of the top menu (clasico, cristal, isla cristal, encoge); empty → clasico
+    // Visual style of the top menu in prod (clasico, cristal, isla cristal, encoge); empty → clasico.
+    // The prototype always shows the final style (isla cristal) and ignores this value.
     menu_variant: "",
     // Visual style of the #footer (clasico, acento, rotulo, acento rotulo, doble acento, puntos, copyright abajo, acento inferior); empty → clasico
     footer_variant: "",
@@ -144,14 +145,9 @@ const CONFIG_DEFAULTS = {
     portfolio_variant: "",
     // Visual style of the #services cards (clasico, cristal, ahumado, vivo, icono flotante, flotante ahumado, flotante menta, flotante vivo, flotante vivo fondo); empty → clasico
     services_variant: "",
-    // Visual style of the #about methodology steps (clasico, suave, hoja, linea, progreso, agua, burbuja); empty → clasico
-    about_variant: "",
-    // Visual style of the crops carousel (clasico, limpio, degradado, reflejo, degradado reflejo, luminoso); empty → clasico
+    // Visual style of the crops carousel in the prototype (clasico, limpio, degradado, reflejo, degradado reflejo,
+    // luminoso); empty → clasico. Prod always shows clasico; arrows (redonda) and pest list (checks) are fixed.
     crops_variant: "",
-    // Arrow look of the crops carousel (cuadrada, redonda, contorno, solida, chevron); empty → cuadrada
-    crops_flechas_variant: "",
-    // Pest list look of the crops (clasico, checks, puntos, flecha, guion, numerada, chips); empty → clasico
-    crops_lista_variant: "",
     // Layout of the roadmap page (alterna, lateral, horizontal, pasos, diapositivas); empty → alterna
     roadmap_variant: "",
     // Layout of the roadmap card on the home page (boton, avance, dividido); empty → boton
@@ -227,7 +223,6 @@ function parseData(menu, sections, services, predators, methodology, projects, i
                 title: x["Título"],
                 icon: x["Icono"] ?? "",
                 summary: x["Resumen"] ?? "",
-                text: x["Texto"] ?? "",
                 image: x["Imagen"] ?? "",
             })),
         menu: menu
@@ -887,22 +882,18 @@ window.TOPICS_DEMO = {
     items: [
         {
             title: "Agronomía", icon: "icofont-leaf", summary: "Diagnóstico y manejo del cultivo",
-            text: "Analizamos cada parcela como un sistema: suelo, variedad, riego, nutrición y entorno.\nDiseñamos el plan de manejo con el agricultor y lo ajustamos durante la campaña según lo que vemos en campo.",
             image: "",
         },
         {
             title: "Gestión integral", icon: "icofont-chart-flow-1", summary: "Del plan de campaña a la cosecha",
-            text: "Coordinamos tratamientos, sueltas de fauna auxiliar y labores para que encajen en el calendario del cultivo.\nUn único interlocutor para la sanidad vegetal de la explotación, con seguimiento y registro de cada actuación.",
             image: "",
         },
         {
             title: "Investigación", icon: "icofont-microscope", summary: "Ensayos en campo real",
-            text: "Probamos en parcelas comerciales nuevas estrategias de control antes de recomendarlas.\nColaboramos con centros de investigación para trasladar resultados al campo cuanto antes.",
             image: "",
         },
         {
             title: "Formación", icon: "icofont-education", summary: "Técnicos y agricultores",
-            text: "Jornadas y cursos sobre manejo integrado, identificación de plagas y uso de fauna auxiliar.\nFormación a medida para cooperativas y equipos técnicos.",
             image: "",
         },
     ],
@@ -943,16 +934,12 @@ window.TEAM_DEMO = {
 // default layout). Selectors not listed here are available.
 const VARIANT_SWITCHERS_ENABLED = {
     crops: true,            // Cultivos: estilo del carrusel
-    crops_flechas: true,    // Cultivos: flechas
-    crops_lista: true,      // Cultivos: lista de plagas
-    about: true,            // ¿Cómo lo hacemos?
-    services: false,        // Servicios
-    portfolio: false,       // Depredadores
+    services: true,         // Servicios
+    portfolio: true,        // Depredadores (Productos)
     idi: false,             // I+D+I
     projects: false,        // Proyectos (premios, convenios, prensa)
     contact: false,         // Contacto
     footer: false,          // Pie de página
-    menu: true,             // Menú superior
     roadmap: true,          // Página de hoja de ruta
     roadmap_portada: true,  // Tarjeta de hoja de ruta en portada
     team: true,             // Página de equipo

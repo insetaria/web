@@ -52,6 +52,7 @@ function smoothScroll(target, duration = 800) {
     function activateMenuLink() {
         if(autoScrolling){
             autoScrolling.parentElement.classList.add('active');
+            lockActiveMenu(autoScrolling);
             autoScrolling = null;
         }
     }
@@ -68,52 +69,43 @@ function renderParagraphs(text) {
     }).join('');
 }
 
+/** Marks the menu link of the section being read: the last section whose top has passed a reading
+ *  line just under the (sticky) menu; at the very bottom of the page, the last linked section that
+ *  is visible. After a menu click the clicked link stays marked until the user scrolls (menuLock). */
+const MENU_READ_OFFSET = 0.25;  // reading line: menu bottom + this share of the viewport below it
 function updateActiveMenu() {
-    if(autoScrolling) return;
+    if (autoScrolling || menuLock) return;
     const menuItems = Array.from(document.querySelectorAll('.menu-item'))
         .filter(item => item.getAttribute('href')?.startsWith('#'));
-
+    const menuHeight = document.getElementById('menu')?.offsetHeight || 0;
     const scrollY = window.scrollY || document.documentElement.scrollTop;
     const windowHeight = window.innerHeight;
-    const fullHeight = document.documentElement.scrollHeight;
+    const nearBottom = scrollY + windowHeight >= document.documentElement.scrollHeight - 10;
+    const line = scrollY + menuHeight + (windowHeight - menuHeight) * MENU_READ_OFFSET;
 
-    const viewportCenter = scrollY + (windowHeight / 2);
-
-    let closestItem = null;
-    let closestDistance = Infinity;
-
+    let current = null, currentTop = -Infinity;
     menuItems.forEach(item => {
-        const href = item.getAttribute('href');
-        const section = document.querySelector(href);
-
+        const section = document.querySelector(item.getAttribute('href'));
         if (!section) return;
-
-        const sectionTop = section.offsetTop;
-        const sectionCenter = sectionTop + (section.offsetHeight / 2);
-
-        const distance = Math.abs(sectionCenter - viewportCenter);
-
-        if (distance < closestDistance) {
-            closestDistance = distance;
-            closestItem = item;
+        const top = section.getBoundingClientRect().top + scrollY;
+        const visible = top < scrollY + windowHeight;
+        if ((top <= line || (nearBottom && visible)) && top >= currentTop) {
+            current = item;
+            currentTop = top;
         }
     });
+    menuItems.forEach(link => link.parentElement.classList.toggle('active', link === current));
+}
 
-    menuItems.forEach(link => link.parentElement.classList.remove('active'));
-
-    if (closestItem) {
-        closestItem.parentElement.classList.add('active');
-    }
-
-    const nearBottom = scrollY + windowHeight >= fullHeight - 10;
-
-    if (nearBottom) {
-        const anyActive = menuItems.some(i => i.parentElement.classList.contains('active'));
-        if (!anyActive) {
-            const lastItem = menuItems[menuItems.length - 1];
-            if (lastItem) lastItem.parentElement.classList.add('active');
-        }
-    }
+/** Keeps the clicked menu link marked once its smooth scroll ends, until the user scrolls. */
+let menuLock = null;
+function lockActiveMenu(item) {
+    menuLock = item;
+    const release = () => {
+        menuLock = null;
+        ["wheel", "touchstart", "keydown", "mousedown"].forEach(t => window.removeEventListener(t, release));
+    };
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(t => window.addEventListener(t, release, { passive: true }));
 }
 
 
@@ -121,16 +113,22 @@ function updateActiveMenu() {
 // Each style is a mix of features (CSS classes menu-f-<name>): cristal (frosted glass bar), borde
 // (an even mint bottom border), isla (links in a grey capsule, the active one on a white pill),
 // encoge (taller bar that shrinks once you scroll), ventana (white bar with a see-through hole
-// where the link capsule is: the page shows through it, blurred). Prod uses "menu_variant".
+// where the link capsule is: the page shows through it, blurred). Prototype: always the chosen
+// final style (MENU_FINAL_VARIANT), no switcher. Prod keeps "menu_variant" until the user releases
+// the final style there (then prod also uses MENU_FINAL_VARIANT).
 const MENU_VARIANTS = {
     clasico: { label: "Clásico", features: [] },
     cristal: { label: "Cristal", features: ["cristal"] },
     "isla-cristal": { label: "Isla cristal", features: ["isla", "encoge", "ventana"] },
     encoge: { label: "Encoge al bajar", features: ["cristal", "borde", "encoge"] },
 };
+const MENU_FINAL_VARIANT = "isla-cristal";
 
 function renderMenu(variantOverride) {
-    const variantKey = variantOverride || resolveSectionVariant("menu", MENU_VARIANTS, "clasico");
+    // prototype.js (prototype only) defines mountVariantSwitcher
+    const isPrototype = typeof window.mountVariantSwitcher === "function";
+    const variantKey = isPrototype ? MENU_FINAL_VARIANT
+        : variantOverride || resolveSectionVariant("menu", MENU_VARIANTS, "clasico");
     const existingMenu = document.getElementById('menu');
     const container = existingMenu || document.getElementById('menu-container') || document.createElement('nav');
     container.id = 'menu';
@@ -212,10 +210,6 @@ function renderMenu(variantOverride) {
     markMenuScrolled();
     updateActiveMenu();
     mountMenuWindow(container, MENU_VARIANTS[variantKey].features.includes("ventana"));
-    // the switcher bar goes right above the (sticky) menu, at the very top of the page
-    window.mountVariantSwitcher?.(container, {
-        key: "menu", variants: MENU_VARIANTS, current: variantKey, rerender: v => renderMenu(v),
-    });
 }
 
 /** "Encoge al bajar": #menu gets .is-scrolled once the page leaves the very top. Shrinking the
@@ -262,8 +256,8 @@ function mountMenuWindow(menu, enabled) {
     update();
 }
 
-// Hero. Prototype: low full-width banner, title (h1) on the left; subtitle (h2) and text lines (h3)
-// on the right, after an accent divider. Elsewhere (prod): the full-screen original (hero--clasico)
+// Hero. Prototype: low full-width banner, title (h1) and subtitle (h2) on top at the same size,
+// a horizontal accent divider, then the text lines (h3) below (same layout on desktop and mobile). Elsewhere (prod): the full-screen original (hero--clasico)
 // until the banner is released. Both cross-fade the Fondo images (one per line).
 const HERO_INTERVAL_DEFAULT = 5;
 const HERO_FIRST_DELAY = 1;  // seconds before the first change after load (then every interval)
@@ -310,10 +304,9 @@ function renderHero(section) {
             <a class="nolink" ${section.link ? `onclick="smoothScroll('${section.link}')"` : ''}>
                 <div class="hero-content">
                     <h1 class="hero-title">${section.title}</h1>
-                    <div class="hero-side">
-                        ${hasSubtitle ? `<h2 class="hero-sub">${section.subtitle}</h2>` : ""}
-                        ${lines.length ? `<h3 class="hero-text">${lines.join("<br>")}</h3>` : ""}
-                    </div>
+                    ${hasSubtitle ? `<h2 class="hero-sub">${section.subtitle}</h2>` : ""}
+                    ${lines.length ? `<span class="hero-divider" aria-hidden="true"></span>
+                    <h3 class="hero-text">${lines.join("<br>")}</h3>` : ""}
                 </div>
             </a>
         </div>
@@ -328,23 +321,23 @@ function renderHero(section) {
     fitHeroTitle(heroSection);
 }
 
-/** Keeps the hero h1 on one line, shrinking its font (CSS size as the max, down to
- *  HERO_TITLE_MIN px) until it fits; below that it wraps. Re-fits when the hero is resized. */
+/** Keeps the hero h1 and h2 on one line each, at one shared font size (CSS size as the max, down
+ *  to HERO_TITLE_MIN px) shrunk until both fit; below that they wrap. Re-fits when the hero is resized. */
 const HERO_TITLE_MIN = 16;
 let heroTitleObserver = null;
 function fitHeroTitle(root) {
     heroTitleObserver?.disconnect();
-    const title = root.querySelector(".hero-title");
-    if (!title) return;
+    const heads = [...root.querySelectorAll(".hero-title, .hero-sub")];
+    if (!heads.length) return;
+    const overflows = () => heads.some(h => h.scrollWidth > h.clientWidth);
     const fit = () => {
-        title.style.fontSize = "";
-        title.classList.add("is-fitting");
-        let size = parseFloat(getComputedStyle(title).fontSize);
-        while (title.scrollWidth > title.clientWidth && size > HERO_TITLE_MIN) {
+        heads.forEach(h => { h.style.fontSize = ""; h.classList.add("is-fitting"); });
+        let size = parseFloat(getComputedStyle(heads[0]).fontSize);
+        while (overflows() && size > HERO_TITLE_MIN) {
             size -= 1;
-            title.style.fontSize = `${size}px`;
+            heads.forEach(h => { h.style.fontSize = `${size}px`; });
         }
-        if (title.scrollWidth > title.clientWidth) title.classList.remove("is-fitting");
+        heads.forEach(h => { if (h.scrollWidth > h.clientWidth) h.classList.remove("is-fitting"); });
     };
     let lastWidth = 0;
     heroTitleObserver = new ResizeObserver(([entry]) => {
@@ -392,7 +385,8 @@ function startHeroSlideshow(root) {
 }
 
 // Crops carousel visual styles: same carousel (order, arrows, drag, autoplay), different look of
-// each crop. Arrows and pest list have their own looks (CROPS_ARROW_VARIANTS, CROPS_LIST_VARIANTS).
+// each crop. Arrows and pest list have their own looks: only the classic ones (prod) and the final
+// ones (prototype) exist: arrows cuadrada | redonda, pest list clasico | checks.
 const CROPS_VARIANTS = {
     clasico: { label: "Clásico" },
     limpio: { label: "Limpio" },
@@ -402,23 +396,11 @@ const CROPS_VARIANTS = {
     luminoso: { label: "Separador luminoso" },
 };
 
-// Arrow and pest-list looks, chosen apart from the carousel style (defaults: cuadrada, clasico).
-const CROPS_ARROW_VARIANTS = {
-    cuadrada: { label: "Cuadrada" },
-    redonda: { label: "Redonda" },
-    contorno: { label: "Contorno" },
-    solida: { label: "Sólida" },
-    chevron: { label: "Solo icono" },
-};
-const CROPS_LIST_VARIANTS = {
-    clasico: { label: "Clásico" },  // the text as paragraphs, as written in the Sheet
-    checks: { label: "Checks" },
-    puntos: { label: "Puntos" },
-    flecha: { label: "Flecha" },
-    guion: { label: "Guion" },
-    numerada: { label: "Numerada" },
-    chips: { label: "Etiquetas" },
-};
+// Arrow and pest-list looks, apart from the carousel style. Prototype: final looks fixed
+// (CROPS_FINAL_ARROWS / CROPS_FINAL_LIST, no switcher); the carousel style can still be picked.
+// Prod: all classic (clasico / cuadrada / clasico, config ignored) until the user releases them.
+const CROPS_FINAL_ARROWS = "redonda";
+const CROPS_FINAL_LIST = "checks";
 
 /** Pest lines of a crop ("- Pulgones" per line) as a list, or null if the text is not a list. */
 function cropPestList(text) {
@@ -436,11 +418,13 @@ function renderCropText(crop, asList) {
         : ` <p>${renderParagraphs(crop.text)}</p>`;
 }
 
-/** @param {{style?: string, arrows?: string, list?: string}} overrides prototype switcher picks */
+/** @param {{style?: string}} overrides prototype switcher pick */
 function renderWhere(section, overrides = {}) {
-    const variantKey = overrides.style || resolveSectionVariant("crops", CROPS_VARIANTS, "clasico");
-    const arrowsLook = overrides.arrows || resolveSectionVariant("crops_flechas", CROPS_ARROW_VARIANTS, "cuadrada");
-    const listKey = overrides.list || resolveSectionVariant("crops_lista", CROPS_LIST_VARIANTS, "clasico");
+    const isPrototype = typeof window.mountVariantSwitcher === "function";  // prototype.js, prototype only
+    const variantKey = !isPrototype ? "clasico"
+        : overrides.style || resolveSectionVariant("crops", CROPS_VARIANTS, "clasico");
+    const arrowsLook = isPrototype ? CROPS_FINAL_ARROWS : "cuadrada";
+    const listKey = isPrototype ? CROPS_FINAL_LIST : "clasico";
     const listLook = listKey === "clasico" ? null : listKey;
     const whereSection = document.getElementById('where') || document.createElement('section');
 
@@ -448,8 +432,12 @@ function renderWhere(section, overrides = {}) {
     whereSection.role = 'contentinfo';
     // Side gutters for the arrows everywhere but the original look (square arrows over Clásico)
     const gutter = !(variantKey === "clasico" && arrowsLook === "cuadrada");
+    // Prototype: at most 3 crops at once (room for longer texts), then 2 and 1 (.crops-3 in
+    // styles.css). Prod keeps 5 / 4 / 3 / 1 until the user releases it.
+    const threeMax = isPrototype;
     whereSection.className = [
         `crops--${variantKey}`, `arrows--${arrowsLook}`, listLook ? `lista--${listLook}` : "", gutter ? "arrows-gutter" : "",
+        threeMax ? "crops-3" : "",
     ].filter(Boolean).join(" ");
 
     if (section.background) {
@@ -525,19 +513,9 @@ function renderWhere(section, overrides = {}) {
 
     initCropsCarousel(whereSection);
     whereSection.querySelectorAll(".text-shadow").forEach(applyTextShadow);
-    const picks = { style: variantKey, arrows: arrowsLook, list: listKey };
     window.mountVariantSwitcher?.(whereSection, {
         key: "crops", variants: CROPS_VARIANTS, current: variantKey,
-        rerender: v => renderWhere(section, { ...picks, style: v }),
-    });
-    window.mountVariantSwitcher?.(whereSection, {
-        key: "crops_flechas", variants: CROPS_ARROW_VARIANTS, current: arrowsLook,
-        note: showArrows ? "" : "activa carrousel_arrows en config para verlas",
-        rerender: v => renderWhere(section, { ...picks, arrows: v }),
-    });
-    window.mountVariantSwitcher?.(whereSection, {
-        key: "crops_lista", variants: CROPS_LIST_VARIANTS, current: listKey,
-        rerender: v => renderWhere(section, { ...picks, list: v }),
+        rerender: v => renderWhere(section, { style: v }),
     });
 }
 
@@ -934,24 +912,24 @@ function splitLines(text) {
 }
 
 // ============================================================
-//  Temas (#topics): a set of topics, each with its own paragraphs; clicking a topic shows its
-//  content inside the section. Shown whenever there is data (Sheet row + items, or the
-//  prototype's sample); cards on wide screens, accordion when they no longer fit in one row.
+//  Temas (#topics): a set of topics (icon, title, summary). Shown whenever there is data (Sheet
+//  row + items, or the prototype's sample). Wide screens: static cards (icon, title, summary; not
+//  clickable). When they no longer fit in one row: accordion whose head is only the title and whose
+//  panel shows the summary as a green lead (plus the image, if any).
 // ============================================================
 
 /**
  * Topics section: cards while they all fit in one row, accordion below that width (card min
- * width and gap must match .topics-cards in styles.css). Triggers carry data-topic="<i>", panels
- * data-topic-panel="<i>"; a click on the open topic closes it.
+ * width and gap must match .topics-cards in styles.css). Accordion heads carry data-topic="<i>",
+ * panels data-topic-panel="<i>"; a click on the open topic closes it.
  */
 const TOPICS_LAYOUTS = {
     tarjetas: items => `
-        <div class="topics-cards">${items.map((t, i) => topicTrigger(t, i, "topics-card", "button")).join("")}</div>
-        <div class="topics-panels">${items.map((t, i) => topicPanel(t, i)).join("")}</div>`,
+        <div class="topics-cards">${items.map(topicCard).join("")}</div>`,
     acordeon: items => `
         <div class="topics-accordion">${items.map((t, i) => `
             <div class="topics-accordion-item">
-                ${topicTrigger(t, i, "topics-accordion-head", "button")}
+                ${topicAccordionHead(t, i)}
                 ${topicPanel(t, i)}
             </div>`).join("")}
         </div>`,
@@ -964,21 +942,26 @@ function topicsCardsFit(count, width) {
     return count * TOPICS_CARD_MIN + (count - 1) * TOPICS_CARD_GAP <= width;
 }
 
-function topicTrigger(topic, index, cls, role) {
-    const icon = topic.icon && topic.icon !== "--" ? `<i class="${topic.icon} topics-icon"></i>` : "";
-    const summary = topic.summary && topic.summary !== "--" ? `<span class="topics-summary">${topic.summary}</span>` : "";
-    return `<button type="button" class="${cls}" data-topic="${index}" role="${role}">
-        ${icon}<span class="topics-title">${topic.title}</span>${summary}
+const hasTopicValue = v => v && v !== "--";
+const topicIcon = topic => (hasTopicValue(topic.icon) ? `<i class="${topic.icon} topics-icon"></i>` : "");
+
+function topicCard(topic) {
+    const summary = hasTopicValue(topic.summary) ? `<span class="topics-summary">${topic.summary}</span>` : "";
+    return `<div class="topics-card">${topicIcon(topic)}<span class="topics-title">${topic.title}</span>${summary}</div>`;
+}
+
+function topicAccordionHead(topic, index) {
+    return `<button type="button" class="topics-accordion-head" data-topic="${index}" aria-expanded="false">
+        ${topicIcon(topic)}<span class="topics-title">${topic.title}</span>
     </button>`;
 }
 
 function topicPanel(topic, index) {
-    const image = topic.image && topic.image !== "--"
+    const image = hasTopicValue(topic.image)
         ? `<img class="topics-image" src="${resolveAsset(topic.image)}" alt="${topic.title}" loading="lazy">` : "";
-    // Lead = the summary, shown by CSS only in layouts/breakpoints whose trigger hides it.
-    const lead = topic.summary && topic.summary !== "--" ? `<p class="topics-lead">${topic.summary}</p>` : "";
+    const lead = hasTopicValue(topic.summary) ? `<p class="topics-lead">${topic.summary}</p>` : "";
     return `<div class="topics-panel${image ? " has-image" : ""}" data-topic-panel="${index}" role="region" hidden>
-        <div class="topics-text"><h3>${topic.title}</h3>${lead}${renderParagraphs(topic.text)}</div>${image}
+        <div class="topics-text">${lead}</div>${image}
     </div>`;
 }
 
@@ -1009,7 +992,7 @@ function selectTopic(root, index) {
     root.querySelectorAll("[data-topic]").forEach(btn => {
         const on = Number(btn.dataset.topic) === index;
         btn.classList.toggle("is-active", on);
-        btn.setAttribute(btn.getAttribute("role") === "tab" ? "aria-selected" : "aria-expanded", String(on));
+        btn.setAttribute("aria-expanded", String(on));
     });
     root.querySelectorAll("[data-topic-panel]").forEach(panel => {
         panel.hidden = Number(panel.dataset.topicPanel) !== index;
@@ -1083,22 +1066,17 @@ function renderTopics() {
     sec.querySelectorAll(".text-shadow").forEach(applyTextShadow);
 }
 
-// About (#about) visual styles: same intro + methodology steps (icon circle, text, connectors),
-// different look. Prod uses config "about_variant" (empty → clasico).
-const ABOUT_VARIANTS = {
-    clasico: { label: "Clásico" },
-    suave: { label: "Suave" },
-    hoja: { label: "Hoja" },
-    linea: { label: "Línea de tiempo" },
-    progreso: { label: "Progreso" },
-    agua: { label: "Agua" },
-    burbuja: { label: "Burbuja" },
-};
+// About (#about): intro + methodology steps (icon circle, text, connectors). Prototype: always the
+// final style "progreso" (rings filled up to each step), no switcher. Prod keeps "clasico" until the
+// user releases the final style there (then prod also uses ABOUT_FINAL_VARIANT).
+const ABOUT_FINAL_VARIANT = "progreso";
 
 let aboutObserver = null;
 
-function renderAbout(section, variantOverride) {
-    const variantKey = variantOverride || resolveSectionVariant("about", ABOUT_VARIANTS, "clasico");
+function renderAbout(section) {
+    // prototype.js (prototype only) defines mountVariantSwitcher
+    const isPrototype = typeof window.mountVariantSwitcher === "function";
+    const variantKey = isPrototype ? ABOUT_FINAL_VARIANT : "clasico";
     const aboutSection = document.getElementById('about') || document.createElement('section');
     aboutSection.id = 'about';
     aboutSection.role= 'contentinfo';
@@ -1119,7 +1097,6 @@ function renderAbout(section, variantOverride) {
                 <div class="methodology-entry" style="--step: ${index + 1}; --steps: ${database.methodology.length}">
                     <span class="methodology-icon-wrap">
                         <i class="${methodology.icon} methodology-icon"></i>
-                        <span class="methodology-step" aria-hidden="true">${index + 1}</span>
                     </span>
                     <h3>${methodology.text}</h3>
                 </div>
@@ -1141,12 +1118,9 @@ function renderAbout(section, variantOverride) {
             aboutSection.classList.add("is-inview");
             aboutObserver.disconnect();
         }, { threshold: 0.4 });
-        // next frame: the empty rings are painted first, so the switcher also shows the animation
+        // next frame: the empty rings are painted first, so the fill is always animated
         requestAnimationFrame(() => aboutObserver?.observe(steps));
     }
-    window.mountVariantSwitcher?.(aboutSection, {
-        key: "about", variants: ABOUT_VARIANTS, current: variantKey, rerender: v => renderAbout(section, v),
-    });
 }
 
 // Services (#services) visual styles: same cards (icon, title, text, photo on hover) over the
@@ -1344,7 +1318,10 @@ function renderPredators(section, variantOverride) {
     const predatorsSection = document.getElementById('portfolio') || document.createElement('section');
     predatorsSection.id = 'portfolio';
     predatorsSection.role = 'contentinfo';
-    predatorsSection.className = `portfolio--${variantKey}`;
+    // Prototype: catalogue of 4 → rows of 4, then 2, then 1 (never 3 + 1). Prod keeps rows of 3
+    // until the user releases it (prototype.js, prototype only, defines mountVariantSwitcher).
+    const fourPerRow = typeof window.mountVariantSwitcher === "function";
+    predatorsSection.className = `portfolio--${variantKey}${fourPerRow ? " portfolio-4" : ""}`;
     predatorsSection.innerHTML = `
         <div class="container">
             <div>
