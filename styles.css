@@ -1886,7 +1886,8 @@ h2.text-shadow {
         width: 33%;
     }
 }
-/* Prototype only (.portfolio-4, script.js): 4 per row, then 2 (≤950px) and 1 (≤750px) as below */
+/* Final layout (.portfolio-4: prototype, or prod with portfolio_final): 4 per row, then 2 (≤950px),
+   still 2 on mobile with tighter cards (≤750px, below); prod without it: 3 → 2 → 1 */
 #portfolio.portfolio-4 .predator-card { width: 25%; }
 @media (max-width: 950px) {
     .methodology-entry {
@@ -1921,10 +1922,19 @@ h2.text-shadow {
     .service-card{
         width: 100%;
     }
-    .predator-card,
-    #portfolio.portfolio-4 .predator-card{
+    .predator-card{
         width: 100%;
     }
+    #portfolio.portfolio-4 .predator-card{
+        width: 50%;
+        padding: .4rem;
+    }
+    #portfolio.portfolio-4 .card { display: flex; flex-direction: column; }  /* same height per row */
+    #portfolio.portfolio-4 .predator-info { flex: 1; padding: .6rem .4rem; }
+    #portfolio.portfolio-4 .predator-info > * { margin: .15rem 0; }
+    #portfolio.portfolio-4 .predator-info h3 { font-size: .95rem; }
+    #portfolio.portfolio-4 .predator-info h4,
+    #portfolio.portfolio-4 .predator-info p { font-size: .8rem; }
     .project-card{
         width: 100%;
     }
@@ -3345,3 +3355,166 @@ h2.text-shadow {
     cursor: pointer;
 }
 .proto-tools-menu button:hover { background: #E5FAF4; }
+
+/* ===== Portfolio "more" (prototype only, script.js initPortfolioMore): shorter catalogue past 4 ===== */
+#portfolio .portfolio-more { text-align: center; margin-top: .5rem; }
+#portfolio .portfolio-more-btn { border: none; cursor: pointer; font: inherit; font-weight: 600; }
+#portfolio.portfolio-more--boton.portfolio-collapsed .predator-card.is-extra,
+#portfolio.portfolio-more--progresivo .predator-card.is-extra { display: none; }
+#portfolio.portfolio-more--progresivo .predator-card { animation: portfolio-in .5s ease both; }
+@keyframes portfolio-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* Fundido: the grid is clipped just under the 4th card and fades to white behind the button */
+#portfolio.portfolio-more--fundido .grid {
+    position: relative;
+    overflow: hidden;
+    transition: max-height .6s ease;
+}
+#portfolio.portfolio-more--fundido .grid::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 180px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #FFFFFF 85%);
+    pointer-events: none;
+    transition: opacity .4s ease;
+}
+#portfolio.portfolio-more--fundido:not(.portfolio-collapsed) .grid::after { opacity: 0; }
+#portfolio.portfolio-more--fundido.portfolio-collapsed .portfolio-more { position: relative; margin-top: -3.5rem; z-index: 1; }
+#portfolio.portfolio-more--fundido .portfolio-more-btn { box-shadow: 0 0 0 10px rgba(255, 255, 255, .85), 0 8px 24px rgba(0, 0, 0, .12); }
+
+/* Carrusel en móvil: one row that scrolls sideways, the next card peeking, dots below */
+.portfolio-dots { display: none; }
+@media (max-width: 750px) {
+    #portfolio.portfolio-more--carrusel .grid {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 0 7.5%;
+        padding: 0 7.5%;
+        box-sizing: border-box;
+        scrollbar-width: none;
+    }
+    #portfolio.portfolio-more--carrusel .grid::-webkit-scrollbar { display: none; }
+    #portfolio.portfolio-more--carrusel .predator-card {
+        flex: 0 0 85%;
+        width: 85%;
+        padding: 1rem .5rem;
+        scroll-snap-align: start;
+    }
+    #portfolio.portfolio-more--carrusel .portfolio-dots {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: .4rem;
+        margin-top: .25rem;
+    }
+    .portfolio-dots span {
+        width: 7px; height: 7px;
+        border-radius: 50%;
+        background: #2AD7A833;
+        transition: all .3s ease;
+    }
+    .portfolio-dots span.is-active { width: 20px; border-radius: 4px; background: #2AD7A8; }
+}
+
+/* Lista compacta en móvil: every card becomes a row (photo left, name, stage and 2 lines of text) */
+@media (max-width: 750px) {
+    #portfolio.portfolio-more--compacto .predator-card { width: 100%; padding: .4rem 1rem; }
+    #portfolio.portfolio-more--compacto .card {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        text-align: left;
+        overflow: hidden;
+    }
+    #portfolio.portfolio-more--compacto .predator-image { flex: 0 0 104px; }
+    #portfolio.portfolio-more--compacto .predator-image > img {
+        width: 100%; height: 100%;
+        aspect-ratio: auto;
+        object-fit: cover;
+    }
+    #portfolio.portfolio-more--compacto .predator-info {
+        flex: 1;
+        min-width: 0;
+        align-items: flex-start;
+        justify-content: center;
+        padding: .6rem .8rem;
+    }
+    #portfolio.portfolio-more--compacto .predator-info > * { margin: .1rem 0; }
+    #portfolio.portfolio-more--compacto .predator-info h3 { font-size: 1rem; }
+    #portfolio.portfolio-more--compacto .predator-info h4 { font-size: .85rem; border-bottom: none; padding: 0; }
+    #portfolio.portfolio-more--compacto .predator-info p {
+        font-size: .85rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    #portfolio.portfolio-more--compacto .predator-card:hover img { transform: none; }
+}
+
+/* ===== Modal close button styles (prototype only, script.js applyModalCloseStyle; clasico = base rules) ===== */
+#modal:not(.modal-close--clasico) .modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    width: 40px;
+    height: 40px;
+    top: .6rem;
+    right: .6rem;
+    border: none;
+    border-radius: 50%;
+    background: #FFFFFF;
+    color: #3b434a;
+    font: inherit;
+    transition: background .25s ease, color .25s ease, transform .3s ease, box-shadow .25s ease;
+}
+#modal:not(.modal-close--clasico) .modal-close svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    transition: transform .3s ease;
+}
+#modal:not(.modal-close--clasico) .modal-close:focus-visible { outline: 2px solid #2AD7A8; outline-offset: 2px; }
+
+/* Anillo: disc on the window's top-right corner, half outside, with a thick white ring over a hairline
+   edge (a badge stuck on the corner). Each colour variant only sets --close-bg / --close-x / --close-hover. */
+#modal[class*="modal-close--anillo"] .modal-window { overflow: visible; }
+#modal[class*="modal-close--anillo"] .modal-close {
+    --close-bg: #f4f5f5;
+    --close-x: #3b434a;
+    --close-hover: #FFFFFF;
+    width: 36px;
+    height: 36px;
+    top: -12px;
+    right: -12px;
+    border: 3px solid #FFFFFF;
+    background: var(--close-bg);
+    color: var(--close-x);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 6px 18px rgba(0, 0, 0, .22);
+}
+#modal[class*="modal-close--anillo"] .modal-close svg { width: 15px; height: 15px; stroke-width: 2; }
+#modal[class*="modal-close--anillo"] .modal-close:hover { background: var(--close-hover); transform: scale(1.06); }
+@media (max-width: 750px) {
+    /* keep it clear of the screen edge (#modal has 1rem padding) */
+    #modal[class*="modal-close--anillo"] .modal-close { width: 34px; height: 34px; top: -9px; right: -4px; }
+}
+
+/* Colour variants, no longer offered (final = anillo, gris claro): white X over brand mint, deep green, slate grey or a mint gradient; dark X over light tints */
+#modal.modal-close--anillo-menta .modal-close { --close-bg: #2AD7A8; --close-x: #FFFFFF; --close-hover: #22B892; }
+#modal.modal-close--anillo-verde .modal-close { --close-bg: #1D8F70; --close-x: #FFFFFF; --close-hover: #22B892; }
+#modal.modal-close--anillo-pizarra .modal-close { --close-bg: #5f6b72; --close-x: #FFFFFF; --close-hover: #3B434A; }
+#modal.modal-close--anillo-degradado .modal-close {
+    --close-x: #FFFFFF;
+    background: linear-gradient(135deg, #5BE6C0, #1D8F70);
+}
+#modal.modal-close--anillo-degradado .modal-close:hover { background: linear-gradient(135deg, #2AD7A8, #1D8F70); }
+#modal.modal-close--anillo-niebla .modal-close { --close-bg: #E4EBE8; --close-x: #3B434A; --close-hover: #EEF2F1; }
+#modal.modal-close--anillo-hielo .modal-close { --close-bg: #E5FAF4; --close-x: #1D8F70; --close-hover: #CFFAEC; }
+#modal.modal-close--anillo-blanco .modal-close { --close-bg: #FFFFFF; --close-x: #1D8F70; --close-hover: #F8FDFB; }

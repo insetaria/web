@@ -114,8 +114,8 @@ function lockActiveMenu(item) {
 // (an even mint bottom border), isla (links in a grey capsule, the active one on a white pill),
 // encoge (taller bar that shrinks once you scroll), ventana (white bar with a see-through hole
 // where the link capsule is: the page shows through it, blurred). Prototype: always the chosen
-// final style (MENU_FINAL_VARIANT), no switcher. Prod keeps "menu_variant" until the user releases
-// the final style there (then prod also uses MENU_FINAL_VARIANT).
+// final style (MENU_FINAL_VARIANT), no switcher. Prod uses it too when config "menu_final" is
+// SI (useFinalStyle); otherwise prod shows "clasico" (no config variant any more).
 const MENU_VARIANTS = {
     clasico: { label: "Clásico", features: [] },
     cristal: { label: "Cristal", features: ["cristal"] },
@@ -124,11 +124,8 @@ const MENU_VARIANTS = {
 };
 const MENU_FINAL_VARIANT = "isla-cristal";
 
-function renderMenu(variantOverride) {
-    // prototype.js (prototype only) defines mountVariantSwitcher
-    const isPrototype = typeof window.mountVariantSwitcher === "function";
-    const variantKey = isPrototype ? MENU_FINAL_VARIANT
-        : variantOverride || resolveSectionVariant("menu", MENU_VARIANTS, "clasico");
+function renderMenu() {
+    const variantKey = useFinalStyle("menu") ? MENU_FINAL_VARIANT : "clasico";
     const existingMenu = document.getElementById('menu');
     const container = existingMenu || document.getElementById('menu-container') || document.createElement('nav');
     container.id = 'menu';
@@ -279,10 +276,9 @@ function renderHero(section) {
 
     const lines = splitLines(section.text);
     const hasSubtitle = section.subtitle && section.subtitle !== "--";
-    // prototype.js (prototype only) defines mountVariantSwitcher
-    const isPrototype = typeof window.mountVariantSwitcher === "function";
-    heroSection.className = isPrototype ? "hero-banner" : "hero--clasico";
-    if (!isPrototype) {
+    const finalLook = useFinalStyle("hero");  // prototype, or prod with config hero_final
+    heroSection.className = finalLook ? "hero-banner" : "hero--clasico";
+    if (!finalLook) {
         heroSection.innerHTML = `
         ${images.map((img, i) => `<div class="hero-bg${i === 0 ? " is-active" : ""}" style="background-image: url('${resolveAsset(img)}')"></div>`).join("")}
         <div class="container">
@@ -396,9 +392,11 @@ const CROPS_VARIANTS = {
     luminoso: { label: "Separador luminoso" },
 };
 
-// Arrow and pest-list looks, apart from the carousel style. Prototype: final looks fixed
-// (CROPS_FINAL_ARROWS / CROPS_FINAL_LIST, no switcher); the carousel style can still be picked.
-// Prod: all classic (clasico / cuadrada / clasico, config ignored) until the user releases them.
+// Final looks in the prototype, all fixed (no switcher): carousel style CROPS_FINAL_STYLE (picked
+// 2026-12-05), arrows CROPS_FINAL_ARROWS and pest list CROPS_FINAL_LIST. The other CROPS_VARIANTS
+// styles keep their CSS but are no longer offered. Prod uses them too when config "crops_final" is
+// SI (useFinalStyle); otherwise all classic (clasico / cuadrada / clasico, 5 / 4 / 3 / 1).
+const CROPS_FINAL_STYLE = "degradado";
 const CROPS_FINAL_ARROWS = "redonda";
 const CROPS_FINAL_LIST = "checks";
 
@@ -418,13 +416,11 @@ function renderCropText(crop, asList) {
         : ` <p>${renderParagraphs(crop.text)}</p>`;
 }
 
-/** @param {{style?: string}} overrides prototype switcher pick */
-function renderWhere(section, overrides = {}) {
-    const isPrototype = typeof window.mountVariantSwitcher === "function";  // prototype.js, prototype only
-    const variantKey = !isPrototype ? "clasico"
-        : overrides.style || resolveSectionVariant("crops", CROPS_VARIANTS, "clasico");
-    const arrowsLook = isPrototype ? CROPS_FINAL_ARROWS : "cuadrada";
-    const listKey = isPrototype ? CROPS_FINAL_LIST : "clasico";
+function renderWhere(section) {
+    const finalLook = useFinalStyle("crops");  // prototype, or prod with config crops_final
+    const variantKey = finalLook ? CROPS_FINAL_STYLE : "clasico";
+    const arrowsLook = finalLook ? CROPS_FINAL_ARROWS : "cuadrada";
+    const listKey = finalLook ? CROPS_FINAL_LIST : "clasico";
     const listLook = listKey === "clasico" ? null : listKey;
     const whereSection = document.getElementById('where') || document.createElement('section');
 
@@ -433,8 +429,8 @@ function renderWhere(section, overrides = {}) {
     // Side gutters for the arrows everywhere but the original look (square arrows over Clásico)
     const gutter = !(variantKey === "clasico" && arrowsLook === "cuadrada");
     // Prototype: at most 3 crops at once (room for longer texts), then 2 and 1 (.crops-3 in
-    // styles.css). Prod keeps 5 / 4 / 3 / 1 until the user releases it.
-    const threeMax = isPrototype;
+    // styles.css). Prod without "crops_final" keeps 5 / 4 / 3 / 1.
+    const threeMax = finalLook;
     whereSection.className = [
         `crops--${variantKey}`, `arrows--${arrowsLook}`, listLook ? `lista--${listLook}` : "", gutter ? "arrows-gutter" : "",
         threeMax ? "crops-3" : "",
@@ -513,10 +509,6 @@ function renderWhere(section, overrides = {}) {
 
     initCropsCarousel(whereSection);
     whereSection.querySelectorAll(".text-shadow").forEach(applyTextShadow);
-    window.mountVariantSwitcher?.(whereSection, {
-        key: "crops", variants: CROPS_VARIANTS, current: variantKey,
-        rerender: v => renderWhere(section, { style: v }),
-    });
 }
 
 /**
@@ -897,6 +889,17 @@ function normalizeVariantKey(value) {
 }
 
 /** Layout key: prototype pick > config "<sectionKey>_variant" > `fallback` (prototype: first layout if none). */
+/**
+ * Whether a section whose final design is decided shows it: always in the prototype (prototype.js
+ * defines mountVariantSwitcher); in prod only when the config boolean "<key>_final" is true (Sheet
+ * "SI"). A missing config tab or row counts as false: prod keeps its classic look.
+ * Keys: hero, menu, about, portfolio (4 per row), crops (style, arrows, pest list, 3 at most),
+ * modal_close (close button of the modal windows).
+ */
+function useFinalStyle(key) {
+    return typeof window.mountVariantSwitcher === "function" || window.database?.config?.[`${key}_final`] === true;
+}
+
 function resolveSectionVariant(sectionKey, variants, fallback = null) {
     const picked = normalizeVariantKey(window.getPreviewVariant?.(sectionKey));
     if (variants[picked]) return picked;
@@ -1067,16 +1070,14 @@ function renderTopics() {
 }
 
 // About (#about): intro + methodology steps (icon circle, text, connectors). Prototype: always the
-// final style "progreso" (rings filled up to each step), no switcher. Prod keeps "clasico" until the
-// user releases the final style there (then prod also uses ABOUT_FINAL_VARIANT).
+// final style "progreso" (rings filled up to each step), no switcher. Prod uses it too when config
+// "about_final" is SI (useFinalStyle); otherwise prod keeps "clasico".
 const ABOUT_FINAL_VARIANT = "progreso";
 
 let aboutObserver = null;
 
 function renderAbout(section) {
-    // prototype.js (prototype only) defines mountVariantSwitcher
-    const isPrototype = typeof window.mountVariantSwitcher === "function";
-    const variantKey = isPrototype ? ABOUT_FINAL_VARIANT : "clasico";
+    const variantKey = useFinalStyle("about") ? ABOUT_FINAL_VARIANT : "clasico";
     const aboutSection = document.getElementById('about') || document.createElement('section');
     aboutSection.id = 'about';
     aboutSection.role= 'contentinfo';
@@ -1313,15 +1314,109 @@ const PORTFOLIO_VARIANTS = {
 
 const PORTFOLIO_ZOOM = 1.6;
 
-function renderPredators(section, variantOverride) {
+// Prototype only: how the catalogue stays short when it has more than PORTFOLIO_MORE_LIMIT predators
+// (long on mobile, 1 per row). Second switcher "portfolio_more"; prod always shows every card.
+const PORTFOLIO_MORE_LIMIT = 4;
+const PORTFOLIO_MORE_VARIANTS = {
+    todos: { label: "Todos (actual)" },
+    boton: { label: "Botón «Ver todos»" },
+    progresivo: { label: "De 4 en 4" },
+    fundido: { label: "Fundido a blanco" },
+    carrusel: { label: "Carrusel en móvil" },
+    compacto: { label: "Lista compacta en móvil" },
+};
+// With few real predators the prototype repeats them up to this count so the "more" styles show.
+const PORTFOLIO_MORE_DEMO_COUNT = 11;
+
+/** Cards to paint: the real ones, or (prototype, ≤ limit, a "more" style picked) repeated for the preview. */
+function portfolioItems(moreKey) {
+    const real = database.predators;
+    if (moreKey === "todos" || !real.length || real.length > PORTFOLIO_MORE_LIMIT) return real;
+    return Array.from({ length: PORTFOLIO_MORE_DEMO_COUNT }, (_, i) => real[i % real.length]);
+}
+
+/**
+ * Wires the "more" behaviour of #portfolio (prototype only). Cards past PORTFOLIO_MORE_LIMIT carry
+ * `.is-extra`; the section class `portfolio-collapsed` hides them (boton, progresivo) or the grid is
+ * clipped with a white fade (fundido). carrusel / compacto are CSS only (mobile) plus the dots.
+ */
+function initPortfolioMore(sectionEl, moreKey) {
+    const grid = sectionEl.querySelector(".grid");
+    const cards = [...grid.querySelectorAll(".predator-card")];
+    if (moreKey === "carrusel") {
+        const dots = sectionEl.querySelector(".portfolio-dots");
+        if (!dots) return;
+        dots.innerHTML = cards.map((_, i) => `<span class="${i ? "" : "is-active"}"></span>`).join("");
+        grid.addEventListener("scroll", () => {
+            const step = cards[1] ? cards[1].offsetLeft - cards[0].offsetLeft : 1;
+            const current = Math.round(grid.scrollLeft / step);
+            [...dots.children].forEach((d, i) => d.classList.toggle("is-active", i === current));
+        }, { passive: true });
+        return;
+    }
+    const button = sectionEl.querySelector(".portfolio-more-btn");
+    if (!button) return;
+    const extra = cards.length - PORTFOLIO_MORE_LIMIT;
+    let shown = PORTFOLIO_MORE_LIMIT;  // progresivo: cards visible now
+
+    const paint = () => {
+        if (moreKey === "progresivo") {
+            cards.forEach((c, i) => c.classList.toggle("is-extra", i >= shown));
+            const left = cards.length - shown;
+            button.textContent = left > 0 ? `Ver ${Math.min(PORTFOLIO_MORE_LIMIT, left)} más · quedan ${left}` : "Ver menos";
+            return;
+        }
+        const collapsed = sectionEl.classList.contains("portfolio-collapsed");
+        button.textContent = collapsed ? `Ver todos (${cards.length})` : "Ver menos";
+        if (moreKey === "fundido") {
+            const last = cards[PORTFOLIO_MORE_LIMIT - 1];
+            if (collapsed) grid.style.maxHeight = `${last.offsetTop + last.offsetHeight + 90}px`;
+            else if (grid.style.maxHeight !== "none") {
+                grid.style.maxHeight = `${grid.scrollHeight}px`;  // animate open, then let it grow freely
+                grid.addEventListener("transitionend", () => { grid.style.maxHeight = "none"; }, { once: true });
+            }
+        }
+    };
+    const backToTop = () => sectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    button.addEventListener("click", () => {
+        if (moreKey === "progresivo") {
+            if (shown >= cards.length) { shown = PORTFOLIO_MORE_LIMIT; backToTop(); }
+            else shown += PORTFOLIO_MORE_LIMIT;
+        } else {
+            const collapsing = !sectionEl.classList.contains("portfolio-collapsed");
+            sectionEl.classList.toggle("portfolio-collapsed", collapsing);
+            if (collapsing) backToTop();
+        }
+        paint();
+    });
+    if (moreKey !== "progresivo") cards.slice(PORTFOLIO_MORE_LIMIT).forEach(c => c.classList.add("is-extra"));
+    if (moreKey === "fundido") {
+        // Heights change when photos load or the layout switches columns: keep the clip in step
+        new ResizeObserver(() => sectionEl.classList.contains("portfolio-collapsed") && paint()).observe(grid);
+        grid.querySelectorAll("img").forEach(img => img.addEventListener("load", paint, { once: true }));
+    }
+    paint();
+    if (extra <= 0) button.parentElement.remove();
+}
+
+function renderPredators(section, variantOverride, moreOverride) {
     const variantKey = variantOverride || resolveSectionVariant("portfolio", PORTFOLIO_VARIANTS, "clasico");
+    const isPrototype = typeof window.mountVariantSwitcher === "function";
+    const moreKey = isPrototype
+        ? moreOverride || resolveSectionVariant("portfolio_more", PORTFOLIO_MORE_VARIANTS, "todos")
+        : "todos";
+    const items = portfolioItems(moreKey);
+    const hasMore = moreKey !== "todos" && items.length > PORTFOLIO_MORE_LIMIT;
     const predatorsSection = document.getElementById('portfolio') || document.createElement('section');
     predatorsSection.id = 'portfolio';
     predatorsSection.role = 'contentinfo';
-    // Prototype: catalogue of 4 → rows of 4, then 2, then 1 (never 3 + 1). Prod keeps rows of 3
-    // until the user releases it (prototype.js, prototype only, defines mountVariantSwitcher).
-    const fourPerRow = typeof window.mountVariantSwitcher === "function";
-    predatorsSection.className = `portfolio--${variantKey}${fourPerRow ? " portfolio-4" : ""}`;
+    // Final layout: rows of 4, then 2, then 1 (never 3 + 1). Prod without "portfolio_final" keeps rows of 3.
+    const fourPerRow = useFinalStyle("portfolio");  // prototype, or prod with config portfolio_final
+    predatorsSection.className = [
+        `portfolio--${variantKey}`, fourPerRow && "portfolio-4", hasMore && `portfolio-more--${moreKey}`,
+        hasMore && ["boton", "fundido"].includes(moreKey) && "portfolio-collapsed",
+    ].filter(Boolean).join(" ");
     predatorsSection.innerHTML = `
         <div class="container">
             <div>
@@ -1329,7 +1424,7 @@ function renderPredators(section, variantOverride) {
                 <p>${section.text}</p>
             </div>
             <div class="grid">
-                ${database.predators.map((predator, index) => {
+                ${items.map((predator, index) => {
                     const hasModal = predator.modal && (predator.sheet || predator.price || predator.modalImage);
                     const hasExternalPage = predator.page === true && predator.content;
                     const isClickable = hasModal || hasExternalPage;
@@ -1347,6 +1442,10 @@ function renderPredators(section, variantOverride) {
                     </div>
                 `}).join('')}
             </div>
+            ${hasMore && moreKey === "carrusel" ? '<div class="portfolio-dots" aria-hidden="true"></div>' : ""}
+            ${hasMore && ["boton", "progresivo", "fundido"].includes(moreKey)
+                ? '<div class="portfolio-more"><button type="button" class="portfolio-more-btn section-summary-link"></button></div>'
+                : ""}
         </div>
     `;
 
@@ -1356,7 +1455,7 @@ function renderPredators(section, variantOverride) {
     const cards = predatorsSection.querySelectorAll('.card.clickable-card');
     cards.forEach(card => {
         const index = card.getAttribute('data-index');
-        const predator = database.predators[index];
+        const predator = items[index];
 
         card.style.cursor = 'pointer';
         card.addEventListener('click', () => {
@@ -1423,8 +1522,15 @@ function renderPredators(section, variantOverride) {
         });
     }
     predatorsSection.querySelectorAll(".text-shadow").forEach(applyTextShadow);
+    if (hasMore) initPortfolioMore(predatorsSection, moreKey);
     window.mountVariantSwitcher?.(predatorsSection, {
-        key: "portfolio", variants: PORTFOLIO_VARIANTS, current: variantKey, rerender: v => renderPredators(section, v),
+        key: "portfolio", variants: PORTFOLIO_VARIANTS, current: variantKey, rerender: v => renderPredators(section, v, moreKey),
+    });
+    const repeated = items.length > database.predators.length;
+    window.mountVariantSwitcher?.(predatorsSection, {
+        key: "portfolio_more", variants: PORTFOLIO_MORE_VARIANTS, current: moreKey,
+        note: `más de ${PORTFOLIO_MORE_LIMIT}${repeated ? ` · hay ${database.predators.length}, se repiten para la prueba` : ""}`,
+        rerender: v => renderPredators(section, variantKey, v),
     });
 }
 
@@ -1755,6 +1861,22 @@ function renderFooter(section, variantOverride) {
     });
 }
 
+// Close button of the modal window. Final style "anillo" (picked 2026-12-05: light grey disc with a
+// white ring on the window's top-right corner, half outside), always in the prototype; in prod only
+// with config "modal_close_final" = SI (useFinalStyle), otherwise the original ✖ ("clasico").
+// The other colour variants (anillo-*) keep their CSS but are no longer offered.
+const MODAL_CLOSE_FINAL = "anillo";
+const MODAL_CLOSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/** Applies the close-button style to the modal: final in the prototype / with modal_close_final, else clasico. */
+function applyModalCloseStyle(modalEl) {
+    const key = useFinalStyle("modal_close") ? MODAL_CLOSE_FINAL : "clasico";
+    const button = modalEl.querySelector(".modal-close");
+    modalEl.classList.add(`modal-close--${key}`);
+    button.innerHTML = key === "clasico" ? "✖" : MODAL_CLOSE_SVG;
+    button.setAttribute("aria-label", "Cerrar");
+}
+
 function renderModal() {
     if (document.getElementById('modal')) return;
     const modal = document.createElement('div');
@@ -1776,6 +1898,7 @@ function renderModal() {
         }
     });
     modal.querySelector('.modal-close').addEventListener('click', closeModal);
+    applyModalCloseStyle(modal);
 }
 function modal(title, htmlContent) {
     const modal = document.getElementById('modal');

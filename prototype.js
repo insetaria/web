@@ -130,9 +130,6 @@ async function loadDataSheet() {
 // invalid value, or one of another type, falls back to the default (with a console warning).
 const CONFIG_DEFAULTS = {
     carrousel_arrows: false,
-    // Visual style of the top menu in prod (clasico, cristal, isla cristal, encoge); empty → clasico.
-    // The prototype always shows the final style (isla cristal) and ignores this value.
-    menu_variant: "",
     // Visual style of the #footer (clasico, acento, rotulo, acento rotulo, doble acento, puntos, copyright abajo, acento inferior); empty → clasico
     footer_variant: "",
     // Visual style of the #contact block (clasico, cristal, flotante, flotante cristal, correo, correo sello, correo matasellos, correo solapa); empty → clasico
@@ -145,9 +142,6 @@ const CONFIG_DEFAULTS = {
     portfolio_variant: "",
     // Visual style of the #services cards (clasico, cristal, ahumado, vivo, icono flotante, flotante ahumado, flotante menta, flotante vivo, flotante vivo fondo); empty → clasico
     services_variant: "",
-    // Visual style of the crops carousel in the prototype (clasico, limpio, degradado, reflejo, degradado reflejo,
-    // luminoso); empty → clasico. Prod always shows clasico; arrows (redonda) and pest list (checks) are fixed.
-    crops_variant: "",
     // Layout of the roadmap page (alterna, lateral, horizontal, pasos, diapositivas); empty → alterna
     roadmap_variant: "",
     // Layout of the roadmap card on the home page (boton, avance, dividido); empty → boton
@@ -156,6 +150,14 @@ const CONFIG_DEFAULTS = {
     team_variant: "",
     // Seconds between hero background images (Fondo with several lines)
     hero_interval: 5,
+    // Prod shows the decided final design of a section (the one the prototype always shows) when SI;
+    // NO, missing row or missing tab → classic look (script.js useFinalStyle). Booleano.
+    hero_final: false,        // low banner (hero-banner) instead of the full-screen hero
+    menu_final: false,        // "isla cristal" menu instead of clasico
+    about_final: false,       // methodology steps "progreso"
+    portfolio_final: false,   // predators 4 per row (then 2, 1) instead of 3; card style still portfolio_variant
+    crops_final: false,       // crops: degradado style, round arrows, pest list with checks, 3 at most
+    modal_close_final: false, // modal close button: light grey disc with a white ring on the window corner
 };
 
 const CONFIG_TYPES = {
@@ -493,59 +495,57 @@ function getFormattedTimestamp() {
     return `${year}.${month}.${day}_${hours}.${minutes}.${seconds}`;
 }
 
+// Files of a data release: database.js plus the detail and section pages, as { path: content }.
+// Used by the 💾 ZIP below and by the NAS deploy script (src/deploy/web), so both publish the same.
+function buildExportFiles(appData = window.appData) {
+    const files = {};
+    files["database.js"] = `window.appData = ${JSON.stringify(appData, null, 2)};\ndocument.dispatchEvent(new Event("appDataReady"));`;
+
+    const collections = [
+        { key: "predators", basePath: "predators" },
+        { key: "services", basePath: "services" },
+        { key: "projects", basePath: "projects" },
+        { key: "crops", basePath: "crops" }
+    ];
+
+    for (const col of collections) {
+        const items = appData[col.key];
+        if (!items) continue;
+
+        for (const item of items) {
+            // Si el item declara "page", se respeta; si no, basta con tener content.
+            const hasPage = item.hasOwnProperty("page") ? item.page === true : true;
+            const hasContent = item.content && item.content.trim().length > 0;
+
+            if (!hasPage || !hasContent) continue;
+
+            // El id se calcula al parsear los datos (en parseData) y
+            // es la única fuente de verdad para el slug del fichero.
+            // Fallback por seguridad si un item antiguo no lo tuviese.
+            const slug = item.id || normalizeStatic(item.name || item.title || "");
+            if (!slug) continue;
+
+            files[`${col.basePath}/${slug}.html`] = generateStaticHTML(col.key, item);
+        }
+    }
+
+    // Generar páginas de secciones con page: true (ej. roadmap)
+    for (const section of appData.sections || []) {
+        if (!section.page) continue;
+        const slug = (section.id || "").replace(/^#/, "").trim();
+        if (!slug) continue;
+        files[`sections/${slug}.html`] = generateSectionStaticHTML(section);
+    }
+    return files;
+}
+
 async function handleCompleteExport() {
     try {
         await ensureJSZip();
         const zip = new JSZip();
-        const databaseContent = `window.appData = ${JSON.stringify(window.appData, null, 2)};\ndocument.dispatchEvent(new Event("appDataReady"));`;
-        
-        zip.file("database.js", databaseContent);
-        console.log("[ZIP] añadido: database.js");
-
-        const collections = [
-            { key: "predators", basePath: "predators" },
-            { key: "services", basePath: "services" },
-            { key: "projects", basePath: "projects" },
-            { key: "crops", basePath: "crops" }
-        ];
-
-        for (const col of collections) {
-            const items = window.appData[col.key];
-            if (!items) continue;
-
-            for (const item of items) {
-                // Si el item declara "page", se respeta; si no, basta con tener content.
-                const hasPage = item.hasOwnProperty("page") ? item.page === true : true;
-                const hasContent = item.content && item.content.trim().length > 0;
-
-                if (!hasPage || !hasContent) continue;
-
-                // El id se calcula al parsear los datos (en parseData) y
-                // es la única fuente de verdad para el slug del fichero.
-                // Fallback por seguridad si un item antiguo no lo tuviese.
-                const slug = item.id || normalizeStatic(item.name || item.title || "");
-                if (!slug) continue;
-
-                const html = generateStaticHTML(col.key, item);
-
-                zip.file(
-                    `${col.basePath}/${slug}.html`,
-                    html
-                );
-
-                console.log(`[ZIP] añadido: ${col.basePath}/${slug}.html`);
-            }
-        }
-
-        // Generar páginas de secciones con page: true (ej. roadmap)
-        const sections = window.appData.sections || [];
-        for (const section of sections) {
-            if (!section.page) continue;
-            const slug = (section.id || "").replace(/^#/, "").trim();
-            if (!slug) continue;
-            const html = generateSectionStaticHTML(section);
-            zip.file(`sections/${slug}.html`, html);
-            console.log(`[ZIP] añadido: sections/${slug}.html`);
+        for (const [path, content] of Object.entries(buildExportFiles())) {
+            zip.file(path, content);
+            console.log(`[ZIP] añadido: ${path}`);
         }
 
         console.log("[ZIP] generando archivo...");
@@ -933,9 +933,9 @@ window.TEAM_DEMO = {
 // no bar, and a pick saved earlier in this browser is ignored (the section shows its config /
 // default layout). Selectors not listed here are available.
 const VARIANT_SWITCHERS_ENABLED = {
-    crops: true,            // Cultivos: estilo del carrusel
     services: true,         // Servicios
     portfolio: true,        // Depredadores (Productos)
+    portfolio_more: true,   // Depredadores: cómo se acorta con más de 4
     idi: false,             // I+D+I
     projects: false,        // Proyectos (premios, convenios, prensa)
     contact: false,         // Contacto
